@@ -380,12 +380,52 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  /* -------------------- VERCEL API CLIENT -------------------- */
+  const ApiClient = {
+    isHttp() {
+      return window.location.protocol === "http:" || window.location.protocol === "https:";
+    },
+    async request(path, options) {
+      if (!this.isHttp()) {
+        return { available: false, ok: false, status: 0, data: null };
+      }
+      const opts = options || {};
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (appState.adminPin) {
+        headers["x-admin-pin"] = appState.adminPin;
+      }
+      try {
+        const res = await fetch(path, {
+          method: opts.method || "GET",
+          headers: headers,
+          body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+        });
+        const ctype = res.headers.get("content-type") || "";
+        if (!ctype.includes("application/json")) {
+          return { available: false, ok: false, status: res.status, data: null };
+        }
+        const data = await res.json();
+        return { available: true, ok: res.ok, status: res.status, data: data };
+      } catch (e) {
+        return { available: false, ok: false, status: 0, data: null };
+      }
+    }
+  };
+
   /* -------------------- APPLICATION STATE -------------------- */
   const appState = {
     settings: Object.assign({}, DEFAULT_SETTINGS, loadJSON(STORAGE_KEYS.SETTINGS, {})),
     manualMode: "browse", // "browse" | "briefing"
     selectedManualCmd: "dir",
     manualFilter: "ALL",
+    cloudConnected: false,
+    apiServerAvailable: false,
+    apiServerChecked: false,
+    cloudCustomStages: null,
+    cloudReports: null,
+    cloudHofRecords: null,
+    adminPin: "",
+    pendingAdminAction: null,
     game: {
       active: false,
       paused: false,
@@ -438,6 +478,7 @@
     applySettings();
     restoreLastAgent();
     updateCustomStageBadge();
+    syncCloudStages();
     bindMenuEvents();
     bindManualEvents();
     bindSettingsEvents();
@@ -492,19 +533,42 @@
     }
   }
 
+  function getCustomStageList() {
+    if (Array.isArray(appState.cloudCustomStages)) {
+      return appState.cloudCustomStages;
+    }
+    return loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+  }
+
   function getActiveCampaignStages() {
-    const rawCustom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
-    const compiledCustom = rawCustom.map((item) => StagesAPI.compileCustomStage(item));
+    const rawCustom = getCustomStageList();
+    const compiledCustom = rawCustom.map((item, idx) => {
+      const cloned = Object.assign({}, item, {
+        id: StagesAPI.BUILTIN_STAGES.length + idx + 1
+      });
+      return StagesAPI.compileCustomStage(cloned);
+    });
     return [...StagesAPI.BUILTIN_STAGES, ...compiledCustom];
   }
 
   function updateCustomStageBadge() {
-    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const custom = getCustomStageList();
     const el = $("custom-stage-indicator");
     if (custom.length > 0) {
       el.textContent = "ACTIVE LAYERS: " + (StagesAPI.BUILTIN_STAGES.length + custom.length) + " (+" + custom.length + " CUSTOM)";
     } else {
       el.textContent = "ACTIVE LAYERS: " + StagesAPI.BUILTIN_STAGES.length;
+    }
+  }
+
+  async function syncCloudStages() {
+    const res = await ApiClient.request("/api/stages", { method: "GET" });
+    appState.apiServerChecked = true;
+    appState.apiServerAvailable = res.available;
+    if (res.available && res.ok && res.data && res.data.configured) {
+      appState.cloudConnected = true;
+      appState.cloudCustomStages = Array.isArray(res.data.stages) ? res.data.stages : [];
+      updateCustomStageBadge();
     }
   }
 
@@ -707,11 +771,35 @@
 
   /* -------------------- 4. HALL OF FAME -------------------- */
   function bindHofEvents() {
-    $("hof-filter-division").addEventListener("change", renderHallOfFame);
+    $("hof-filter-division").addEventListener("change", renderHallOfFameTable);
   }
 
-  function renderHallOfFame() {
-    const records = loadJSON(STORAGE_KEYS.HOF, []);
+  async function renderHallOfFame() {
+    renderHallOfFameTable();
+    const badge = $("hof-sync-badge");
+    if (badge) badge.textContent = appState.cloudConnected ? "CLOUD DB" : "LOCAL ARCHIVE";
+
+    const res = await ApiClient.request("/api/hof", { method: "GET" });
+    if (res.available && res.ok && res.data && res.data.configured) {
+      appState.cloudConnected = true;
+      appState.cloudHofRecords = Array.isArray(res.data.records) ? res.data.records : [];
+      if (badge) badge.textContent = "CLOUD DB CONNECTED";
+      renderHallOfFameTable();
+    } else {
+      appState.cloudHofRecords = null;
+      if (badge) badge.textContent = "LOCAL ARCHIVE";
+    }
+  }
+
+  function renderHallOfFameTable() {
+    const localRecords = loadJSON(STORAGE_KEYS.HOF, []);
+    let records = localRecords;
+    if (Array.isArray(appState.cloudHofRecords)) {
+      const seen = new Set(appState.cloudHofRecords.map((r) => r.id));
+      const unsyncedLocal = localRecords.filter((r) => r.id && !seen.has(r.id));
+      records = appState.cloudHofRecords.concat(unsyncedLocal);
+    }
+
     const select = $("hof-filter-division");
     const currentFilter = select.value || "ALL";
 
@@ -798,7 +886,7 @@
       "AGENT: " + g.callsign + " | SECTOR: " + g.division + " | Ketik 'help' jika butuh daftar perintah dasar.",
       "sys-info"
     );
-    pushTermLine("--------------------------------------------------------------------", "sys-info");
+    pushTermLine("", "sys-divider");
 
     loadStage(0);
     showView("game");
@@ -1118,11 +1206,11 @@
     // Secret Admin Commands (never penalized, never logged as student errors)
     const lowerTrim = trimmed.toLowerCase();
     if (lowerTrim === "admin --addstage") {
-      openStageBuilderModal();
+      requestAdminGate("addstage");
       return;
     }
     if (lowerTrim === "admin --report") {
-      openTeacherReportModal();
+      requestAdminGate("report");
       return;
     }
 
@@ -1224,7 +1312,7 @@
 
     const finalScore = Math.max(0, Math.min(100, g.integrity));
     const rank = computeRank(finalScore);
-    const runId = "run_" + Date.now();
+    const runId = "run_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     g.lastRunId = runId;
 
     const categoryStats = computeCategoryStats();
@@ -1242,9 +1330,8 @@
     });
     saveJSON(STORAGE_KEYS.HOF, hof);
 
-    // Save to Hidden Teacher Assessment Log
-    const reports = loadJSON(STORAGE_KEYS.REPORTS, []);
-    reports.push({
+    // Save to Hidden Teacher Assessment Log (local backup + Supabase cloud sync)
+    const reportPayload = {
       id: runId,
       callsign: g.callsign,
       division: g.division,
@@ -1256,8 +1343,16 @@
       weakCommands: deepClone(g.weakCommands),
       categoryStats: categoryStats,
       dateIso: new Date().toISOString()
-    });
+    };
+    const reports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    reports.push(reportPayload);
     saveJSON(STORAGE_KEYS.REPORTS, reports);
+
+    // Fire-and-forget cloud sync to Vercel /api/reports
+    ApiClient.request("/api/reports", {
+      method: "POST",
+      body: reportPayload
+    });
 
     // Trigger steel blast door opening animation + sound
     const doorOverlay = $("blast-door-overlay");
@@ -2029,7 +2124,81 @@
   }
 
   /* -------------------- 8. SECRET ADMIN MODES -------------------- */
+  function requestAdminGate(action) {
+    if (appState.game.active) appState.game.paused = true;
+
+    const offlineOnly = !ApiClient.isHttp() || (appState.apiServerChecked && !appState.apiServerAvailable);
+    if (offlineOnly || appState.adminPin) {
+      if (action === "addstage") openStageBuilderModal();
+      else openTeacherReportModal();
+      return;
+    }
+
+    appState.pendingAdminAction = action;
+    $("input-admin-pin").value = "";
+    $("admin-pin-error").classList.add("hidden");
+    $("modal-admin-pin").classList.remove("hidden");
+    setTimeout(() => $("input-admin-pin").focus(), 50);
+  }
+
+  function openPendingAdminModal(action) {
+    if (action === "addstage") openStageBuilderModal();
+    else openTeacherReportModal();
+  }
+
   function bindAdminEvents() {
+    // Admin PIN Auth Form
+    $("form-admin-pin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = $("input-admin-pin").value.trim();
+      const errEl = $("admin-pin-error");
+      const btn = $("btn-admin-pin-submit");
+      if (!pin) return;
+
+      btn.disabled = true;
+      btn.textContent = "MEMVERIFIKASI...";
+
+      const res = await ApiClient.request("/api/admin-auth", {
+        method: "POST",
+        headers: { "x-admin-pin": pin },
+        body: { pin: pin }
+      });
+
+      btn.disabled = false;
+      btn.textContent = "VERIFIKASI PIN";
+
+      // Jika berjalan di server statis tanpa /api Vercel, buka mode lokal
+      if (!res.available) {
+        appState.apiServerChecked = true;
+        appState.apiServerAvailable = false;
+        $("modal-admin-pin").classList.add("hidden");
+        openPendingAdminModal(appState.pendingAdminAction);
+        appState.pendingAdminAction = null;
+        return;
+      }
+
+      if (!res.ok) {
+        errEl.textContent = (res.data && res.data.error) || "PIN Admin ditolak!";
+        errEl.classList.remove("hidden");
+        triggerGlitch();
+        AudioEngine.playErrorBuzzer();
+        return;
+      }
+
+      appState.adminPin = pin;
+      appState.cloudConnected = Boolean(res.data && res.data.configured);
+      $("modal-admin-pin").classList.add("hidden");
+      AudioEngine.playBeepSuccess();
+      openPendingAdminModal(appState.pendingAdminAction);
+      appState.pendingAdminAction = null;
+    });
+
+    $("btn-admin-pin-cancel").addEventListener("click", () => {
+      $("modal-admin-pin").classList.add("hidden");
+      appState.pendingAdminAction = null;
+      if (appState.game.active) pauseGame(false);
+    });
+
     // Close buttons
     $("btn-close-addstage").addEventListener("click", () => {
       $("modal-addstage").classList.add("hidden");
@@ -2042,15 +2211,36 @@
     });
 
     // Stage Builder Form Submit
-    $("form-addstage").addEventListener("submit", (e) => {
+    $("form-addstage").addEventListener("submit", async (e) => {
       e.preventDefault();
       const stageObj = buildStageObjFromForm();
       if (!stageObj) return;
 
-      const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
-      stageObj.id = StagesAPI.BUILTIN_STAGES.length + custom.length + 1;
-      custom.push(stageObj);
-      saveJSON(STORAGE_KEYS.CUSTOM_STAGES, custom);
+      const fb = $("sb-feedback");
+      let savedToCloud = false;
+
+      if (appState.apiServerAvailable) {
+        const res = await ApiClient.request("/api/stages", {
+          method: "POST",
+          body: stageObj
+        });
+        if (res.available && res.ok && res.data && res.data.configured) {
+          savedToCloud = true;
+          await syncCloudStages();
+        } else if (res.available && res.status === 401) {
+          appState.adminPin = "";
+          $("modal-addstage").classList.add("hidden");
+          requestAdminGate("addstage");
+          return;
+        }
+      }
+
+      if (!savedToCloud) {
+        const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+        stageObj.id = StagesAPI.BUILTIN_STAGES.length + custom.length + 1;
+        custom.push(stageObj);
+        saveJSON(STORAGE_KEYS.CUSTOM_STAGES, custom);
+      }
 
       if (appState.game.active) {
         appState.game.stages = getActiveCampaignStages();
@@ -2059,8 +2249,9 @@
       updateCustomStageBadge();
       renderCustomStagesList();
 
-      const fb = $("sb-feedback");
-      fb.textContent = "Stage '" + stageObj.judul + "' disimpan ke localStorage dan siap dimainkan!";
+      fb.textContent = savedToCloud
+        ? "Stage '" + stageObj.judul + "' disimpan ke database Supabase untuk semua perangkat!"
+        : "Stage '" + stageObj.judul + "' disimpan ke localStorage dan siap dimainkan!";
       fb.classList.remove("hidden");
       fb.style.color = "var(--accent)";
       fb.style.borderColor = "var(--accent)";
@@ -2078,15 +2269,23 @@
       AudioEngine.playRadioChirp();
     });
 
-    // Teacher Report Filters & CSV Export
+    // Teacher Report Filters, Refresh & CSV Export
     $("report-search").addEventListener("input", renderTeacherReportTable);
     $("report-filter-class").addEventListener("change", renderTeacherReportTable);
+    $("btn-refresh-reports").addEventListener("click", loadCloudReports);
 
     $("btn-export-csv").addEventListener("click", exportReportsCsv);
 
     $("btn-clear-reports").addEventListener("click", () => {
-      openConfirmModal("Hapus seluruh data rekap nilai siswa dari localStorage?", () => {
+      const msg = appState.cloudReports !== null
+        ? "Hapus seluruh data rekap nilai siswa dari database Supabase & localStorage?"
+        : "Hapus seluruh data rekap nilai siswa dari localStorage?";
+      openConfirmModal(msg, async () => {
+        if (appState.apiServerAvailable) {
+          await ApiClient.request("/api/reports", { method: "DELETE" });
+        }
         localStorage.removeItem(STORAGE_KEYS.REPORTS);
+        if (appState.cloudReports !== null) appState.cloudReports = [];
         renderTeacherReportTable();
       });
     });
@@ -2106,7 +2305,7 @@
     }
 
     fb.classList.add("hidden");
-    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const custom = getCustomStageList();
     const ruleType = $("sb-rule-type").value;
     const ruleTarget = $("sb-rule-target").value.trim();
 
@@ -2127,9 +2326,10 @@
     };
   }
 
-  function openStageBuilderModal() {
+  async function openStageBuilderModal() {
     if (appState.game.active) appState.game.paused = true;
     $("sb-feedback").classList.add("hidden");
+    await syncCloudStages();
     renderCustomStagesList();
     $("modal-addstage").classList.remove("hidden");
     pushTermLine("[ADMIN] Stage Builder Modal dibuka.", "sys-warn");
@@ -2137,18 +2337,19 @@
 
   function renderCustomStagesList() {
     const list = $("custom-stages-list");
-    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const custom = getCustomStageList();
     list.innerHTML = "";
     if (custom.length === 0) {
       list.innerHTML = '<p class="muted-text" style="margin:4px 0">Belum ada stage kustom.</p>';
       return;
     }
     custom.forEach((st, idx) => {
+      const displayId = StagesAPI.BUILTIN_STAGES.length + idx + 1;
       const item = document.createElement("div");
       item.className = "custom-stage-item";
       item.innerHTML =
         "<div><strong>#" +
-        st.id +
+        displayId +
         " " +
         escapeHtml(st.judul) +
         '</strong><br><small class="muted-text">' +
@@ -2158,9 +2359,16 @@
       delBtn.type = "button";
       delBtn.className = "btn btn-xs btn-danger";
       delBtn.textContent = "HAPUS";
-      delBtn.addEventListener("click", () => {
-        const updated = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []).filter((_, i) => i !== idx);
-        saveJSON(STORAGE_KEYS.CUSTOM_STAGES, updated);
+      delBtn.addEventListener("click", async () => {
+        if (st.dbId && appState.apiServerAvailable) {
+          await ApiClient.request("/api/stages?id=" + encodeURIComponent(st.dbId), {
+            method: "DELETE"
+          });
+          await syncCloudStages();
+        } else {
+          const updated = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []).filter((_, i) => i !== idx);
+          saveJSON(STORAGE_KEYS.CUSTOM_STAGES, updated);
+        }
         if (appState.game.active) {
           appState.game.stages = getActiveCampaignStages();
           renderNeonLamps();
@@ -2173,11 +2381,37 @@
     });
   }
 
+  async function loadCloudReports() {
+    const badge = $("report-sync-badge");
+    if (badge) badge.textContent = "SYNCING...";
+
+    const res = await ApiClient.request("/api/reports", { method: "GET" });
+    if (res.available && res.status === 401) {
+      appState.adminPin = "";
+      $("modal-report").classList.add("hidden");
+      requestAdminGate("report");
+      return;
+    }
+
+    if (res.available && res.ok && res.data && res.data.configured) {
+      appState.cloudConnected = true;
+      appState.cloudReports = Array.isArray(res.data.records) ? res.data.records : [];
+      if (badge) badge.textContent = "CLOUD DB CONNECTED";
+    } else {
+      appState.cloudReports = null;
+      if (badge) {
+        badge.textContent = res.available ? "DB NOT CONFIGURED (LOCAL)" : "LOCAL CACHE";
+      }
+    }
+    renderTeacherReportTable();
+  }
+
   function openTeacherReportModal() {
     if (appState.game.active) appState.game.paused = true;
     renderTeacherReportTable();
     $("modal-report").classList.remove("hidden");
     pushTermLine("[ADMIN] Dashboard Laporan Evaluasi Tersembunyi dibuka.", "sys-warn");
+    loadCloudReports();
   }
 
   function formatWeakCommandsText(weakObj) {
@@ -2195,8 +2429,15 @@
       .join("; ");
   }
 
+  function getReportSourceList() {
+    if (Array.isArray(appState.cloudReports)) {
+      return appState.cloudReports;
+    }
+    return loadJSON(STORAGE_KEYS.REPORTS, []);
+  }
+
   function getFilteredReports() {
-    const reports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    const reports = getReportSourceList();
     const search = ($("report-search").value || "").trim().toLowerCase();
     const cls = $("report-filter-class").value || "ALL";
     return reports.filter((r) => {
@@ -2207,7 +2448,7 @@
   }
 
   function renderTeacherReportTable() {
-    const allReports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    const allReports = getReportSourceList();
     const select = $("report-filter-class");
     const prevVal = select.value || "ALL";
     const classes = Array.from(new Set(allReports.map((r) => r.division))).sort();

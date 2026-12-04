@@ -41,11 +41,11 @@
 
         <header class="hero-header">
           <pre class="ascii-logo" aria-label="DOS: SYSTEM LOCKED">
- ____   ___  ____  _   ____  _   _ ____ _____ _____ __  __   _     ___   ____ _  _______ ____  
-|  _ \ / _ \/ ___|(_) / ___|| | | / ___|_   _| ____|  \/  | | |   / _ \ / ___| |/ / ____|  _ \ 
-| | | | | | \___ \ _  \___ \| |_| \___ \ | | |  _| | |\/| | | |  | | | | |   | ' /|  _| | | | |
-| |_| | |_| |___) | |  ___) |  _  |___) || | | |___| |  | | | |__| |_| | |___| . \| |___| |_| |
-|____/ \___/|____/(_) |____/|_| |_|____/ |_| |_____|_|  |_| |_____\___/ \____|_|\_\_____|____/ 
+ ____   ___  ____       ____  __   __  ____   _____ _____ __  __   _     ___   ____ _  _______ ____  
+|  _ \ / _ \/ ___| (_) / ___| \ \ / / / ___| |_   _| ____|  \/  | | |   / _ \ / ___| |/ / ____|  _ \ 
+| | | | | | \___ \     \___ \  \ V /  \___ \   | | |  _| | |\/| | | |  | | | | |   | ' /|  _| | | | |
+| |_| | |_| |___) |(_)  ___) |  | |    ___) |  | | | |___| |  | | | |__| |_| | |___| . \| |___| |_| |
+|____/ \___/|____/     |____/   |_|   |____/   |_| |_____|_|  |_| |_____\___/ \____|_|\_\_____|____/ 
           </pre>
           <h1 class="mobile-title">DOS: SYSTEM LOCKED</h1>
           <p class="hero-subtitle">1998 SERVER ROOM INFILTRATION &amp; SURVIVAL TERMINAL</p>
@@ -308,9 +308,10 @@
             <h2>HALL OF FAME // REKOR PELARIAN AGEN</h2>
             <p class="muted-text">Diurutkan berdasarkan System Integrity tertinggi dan waktu misi tercepat.</p>
           </div>
-          <div class="hof-filter-wrap">
+          <div class="hof-filter-wrap" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span id="hof-sync-badge" class="badge-chip">LOCAL ARCHIVE</span>
             <label for="hof-filter-division" class="sr-only">Filter Division</label>
-            <select id="hof-filter-division" class="retro-select">
+            <select id="hof-filter-division" class="retro-select" style="width:auto">
               <option value="ALL">SEMUA DIVISION / SECTOR</option>
             </select>
           </div>
@@ -643,7 +644,7 @@
           <p id="sb-feedback" class="error-inline hidden"></p>
 
           <div class="modal-row-actions">
-            <button type="submit" class="btn btn-primary">SIMPAN KE CAMPAIGN (LOCAL)</button>
+            <button type="submit" class="btn btn-primary">SIMPAN KE CAMPAIGN</button>
             <button id="btn-export-stage-json" class="btn btn-secondary" type="button">EXPORT JSON</button>
           </div>
         </form>
@@ -662,12 +663,37 @@
     </div>
   </div>
 
+  <!-- SECRET ADMIN PIN AUTH MODAL -->
+  <div id="modal-admin-pin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title">
+    <div class="modal-box panel-frame">
+      <div class="sub-panel-header">
+        <span id="admin-pin-title">// AUTHORIZATION REQUIRED</span>
+        <span class="badge-chip">ADMIN_GATE</span>
+      </div>
+      <p class="muted-text" id="admin-pin-desc">Masukkan PIN Admin untuk mengakses panel kontrol server.</p>
+      <form id="form-admin-pin">
+        <div class="form-group">
+          <label for="input-admin-pin">ADMIN PIN</label>
+          <input type="password" id="input-admin-pin" placeholder="Masukkan PIN Admin..." autocomplete="off" required />
+        </div>
+        <p id="admin-pin-error" class="error-inline hidden" role="alert"></p>
+        <div class="modal-row-actions">
+          <button type="submit" id="btn-admin-pin-submit" class="btn btn-primary">VERIFIKASI PIN</button>
+          <button type="button" id="btn-admin-pin-cancel" class="btn btn-secondary">BATALKAN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- SECRET ADMIN MODAL: TEACHER REPORT DASHBOARD (admin --report) -->
   <div id="modal-report" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <div class="modal-box modal-xl panel-frame">
       <div class="sub-panel-header">
         <span id="report-title">// ADMIN OVERRIDE: DASHBOARD EVALUASI GURU TERSEMBUNYI</span>
-        <button id="btn-close-report" class="btn btn-xs btn-ghost" type="button">[X] TUTUP</button>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="report-sync-badge" class="badge-chip">LOCAL</span>
+          <button id="btn-close-report" class="btn btn-xs btn-ghost" type="button">[X] TUTUP</button>
+        </div>
       </div>
 
       <div class="report-toolbar">
@@ -678,6 +704,7 @@
           </select>
         </div>
         <div class="report-actions">
+          <button id="btn-refresh-reports" class="btn btn-secondary btn-sm" type="button">REFRESH</button>
           <button id="btn-export-csv" class="btn btn-primary" type="button">EXPORT CSV (EXCEL)</button>
           <button id="btn-clear-reports" class="btn btn-danger btn-sm" type="button">HAPUS REKAP</button>
         </div>

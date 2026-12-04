@@ -170,7 +170,7 @@
       kategori: "Navigasi",
       narasi:
         "Koneksi radio tersambung... Agen, pintu baja Ruang Server 09 terkunci oleh protokol darurat! Terminal utama masih menyala di C:\\. Pindai direktori saat ini terlebih dahulu, lalu segera masuk ke folder SERVER untuk mencari jejak teknisi.",
-      objektif: "Pindai isi direktori root (dir) lalu masuk ke folder SERVER (cd SERVER).",
+      objektif: "Pindai isi direktori root saat ini, lalu masuk ke dalam direktori SERVER.",
       hint: "Ketik dir lalu tekan ENTER untuk melihat daftar folder, kemudian ketik cd SERVER.",
       startPath: "C:\\",
       expectedCommands: ["dir", "cd"],
@@ -216,9 +216,9 @@
       },
       getChecklist: function (ctx) {
         return [
-          { label: "Jalankan pemindaian direktori (dir)", done: ctx.hasExecuted("dir") },
+          { label: "Pindai daftar berkas & folder pada direktori saat ini", done: ctx.hasExecuted("dir") },
           {
-            label: "Masuk ke folder SERVER (cd SERVER)",
+            label: "Berpindah masuk ke direktori SERVER",
             done: ctx.cwd.toUpperCase() === "C:\\SERVER"
           }
         ];
@@ -234,7 +234,7 @@
       kategori: "Inspeksi",
       narasi:
         "Kerja bagus, Agen. Anda sudah berada di dalam C:\\SERVER. Sensor mendeteksi ada catatan darurat yang ditinggalkan teknisi jaga bernama Raka sebelum jaringan terputus. Baca berkas catatan.txt untuk mengetahui langkah penyelamatan berikutnya.",
-      objektif: "Baca isi berkas catatan.txt menggunakan perintah inspeksi (type catatan.txt).",
+      objektif: "Baca dan tampilkan isi berkas catatan.txt di layar terminal.",
       hint: "Gunakan perintah type catatan.txt untuk menampilkan isi teks di layar terminal.",
       startPath: "C:\\SERVER",
       expectedCommands: ["type"],
@@ -274,7 +274,7 @@
       getChecklist: function (ctx) {
         return [
           {
-            label: "Baca berkas catatan.txt (type catatan.txt)",
+            label: "Inspeksi isi berkas catatan.txt",
             done: ctx.hasReadFile("C:\\SERVER\\catatan.txt")
           }
         ];
@@ -290,7 +290,7 @@
       kategori: "Manajemen File",
       narasi:
         "Peringatan! Pemindai otomatis mulai mengunci partisi SERVER. Sesuai catatan Raka, kita tidak boleh mengambil risiko kehilangan kunci otorisasi. Buat direktori BACKUP sekarang juga, lalu duplikasi kunci.dat ke dalam folder BACKUP tersebut.",
-      objektif: "Buat folder BACKUP (md BACKUP) dan salin kunci.dat ke dalamnya (copy kunci.dat BACKUP).",
+      objektif: "Buat folder baru bernama BACKUP, lalu salin berkas kunci.dat ke dalamnya.",
       hint: "Jalankan md BACKUP terlebih dahulu, lalu ketik copy kunci.dat BACKUP.",
       startPath: "C:\\SERVER",
       expectedCommands: ["md", "copy"],
@@ -325,9 +325,9 @@
       },
       getChecklist: function (ctx) {
         return [
-          { label: "Buat folder BACKUP (md BACKUP)", done: isDir(ctx.fs, "C:\\SERVER\\BACKUP") },
+          { label: "Buat direktori cadangan bernama BACKUP", done: isDir(ctx.fs, "C:\\SERVER\\BACKUP") },
           {
-            label: "Salin kunci.dat ke folder BACKUP (copy kunci.dat BACKUP)",
+            label: "Duplikasi berkas kunci.dat ke dalam folder BACKUP",
             done:
               isDir(ctx.fs, "C:\\SERVER\\BACKUP") &&
               isFile(ctx.fs, "C:\\SERVER\\BACKUP\\kunci.dat") &&
@@ -350,7 +350,7 @@
       kategori: "Manajemen File",
       narasi:
         "Cadangan kunci aman! Namun sistem gerbang hanya mengenali ekstensi .key, sementara berkas pengunci sementara lock.tmp memblokir eksekusi modul. Ubah nama kunci.dat di C:\\SERVER menjadi akses.key, dan musnahkan lock.tmp.",
-      objektif: "Ubah nama kunci.dat menjadi akses.key (ren) dan hapus lock.tmp (del).",
+      objektif: "Ubah nama berkas kunci.dat menjadi akses.key dan hapus berkas lock.tmp.",
       hint: "Ketik ren kunci.dat akses.key lalu jalankan del lock.tmp.",
       startPath: "C:\\SERVER",
       expectedCommands: ["ren", "del"],
@@ -395,11 +395,11 @@
       getChecklist: function (ctx) {
         return [
           {
-            label: "Ubah kunci.dat menjadi akses.key (ren kunci.dat akses.key)",
+            label: "Ubah nama kunci.dat menjadi akses.key",
             done: isFile(ctx.fs, "C:\\SERVER\\akses.key") && !nodeExists(ctx.fs, "C:\\SERVER\\kunci.dat")
           },
           {
-            label: "Hapus berkas lock.tmp (del lock.tmp)",
+            label: "Hapus berkas pengunci lock.tmp",
             done: !nodeExists(ctx.fs, "C:\\SERVER\\lock.tmp")
           }
         ];
@@ -419,7 +419,7 @@
       kategori: "Navigasi",
       narasi:
         "Sektor SERVER sudah steril, tetapi jejak perintah di monitor berisiko terlacak oleh audit keamanan dan kita harus kembali ke tingkat teratas drive C:\\. Bersihkan layar terminal lalu mundur ke direktori root C:\\.",
-      objektif: "Bersihkan layar terminal (cls) dan kembali ke root C:\\ (cd.. atau cd \\).",
+      objektif: "Bersihkan seluruh teks di layar terminal, lalu kembali ke direktori root C:\\.",
       hint: "Ketik cls untuk membersihkan layar, dan cd.. (atau cd \\) untuk kembali ke C:\\.",
       startPath: "C:\\SERVER",
       expectedCommands: ["cls", "cd.."],
@@ -460,8 +460,8 @@
       },
       getChecklist: function (ctx) {
         return [
-          { label: "Bersihkan tampilan terminal (cls)", done: ctx.hasExecuted("cls") },
-          { label: "Kembali ke root C:\\ (cd.. atau cd \\)", done: ctx.cwd.toUpperCase() === "C:\\" }
+          { label: "Bersihkan tampilan layar terminal", done: ctx.hasExecuted("cls") },
+          { label: "Kembali ke direktori root C:\\", done: ctx.cwd.toUpperCase() === "C:\\" }
         ];
       },
       validate: function (ctx) {
@@ -475,7 +475,7 @@
       kategori: "Manajemen File",
       narasi:
         "Perhatian! Sektor memori utama tidak stabil. Di direktori C:\\ terdapat berkas inti.sys yang harus dievakuasi ke ruang karantina SAFEZONE (tanpa menyisakan salinan asli), serta direktori kosong TEMP yang memicu konflik port dan harus dimusnahkan.",
-      objektif: "Pindahkan inti.sys ke SAFEZONE (move) dan hapus folder kosong TEMP (rd).",
+      objektif: "Pindahkan berkas inti.sys ke folder SAFEZONE dan hapus direktori kosong TEMP.",
       hint: "Gunakan move inti.sys SAFEZONE lalu jalankan rd TEMP untuk menghapus folder kosong.",
       startPath: "C:\\",
       expectedCommands: ["move", "rd"],
@@ -503,11 +503,11 @@
       getChecklist: function (ctx) {
         return [
           {
-            label: "Pindahkan inti.sys ke SAFEZONE (move inti.sys SAFEZONE)",
+            label: "Pindahkan inti.sys ke dalam folder SAFEZONE",
             done: isFile(ctx.fs, "C:\\SAFEZONE\\inti.sys") && !nodeExists(ctx.fs, "C:\\inti.sys")
           },
           {
-            label: "Hapus direktori kosong TEMP (rd TEMP)",
+            label: "Hapus direktori kosong TEMP",
             done: !nodeExists(ctx.fs, "C:\\TEMP")
           }
         ];
@@ -527,7 +527,7 @@
       kategori: "Manajemen File",
       narasi:
         "Sensor keamanan membanjiri C:\\ dengan banyak berkas pelacakan berekstensi .log! Jika dihapus satu per satu, daemon pelacak akan langsung meregenerasi jejak baru. Gunakan teknik sapuan massal wildcard untuk melenyapkan seluruh .log dalam satu pukulan!",
-      objektif: "Hapus semua berkas .log di C:\\ sekaligus menggunakan wildcard (del *.log).",
+      objektif: "Hapus seluruh berkas berekstensi .log di C:\\ sekaligus dalam satu sapuan massal.",
       hint: "Gunakan karakter wildcard bintang: ketik del *.log lalu tekan ENTER.",
       startPath: "C:\\",
       expectedCommands: ["del"],
@@ -570,7 +570,7 @@
             root.children["regen_01.log"] = { type: "file", hidden: false, content: "DAEMON_REGEN_1" };
             root.children["regen_02.log"] = { type: "file", hidden: false, content: "DAEMON_REGEN_2" };
             ctx.pushOutput(
-              "[SECURITY DAEMON] Penghapusan satu-persatu terlalu lambat! Log pelacak baru bereplikasi — sapu serentak dengan wildcard (*.log)!",
+              "[SECURITY DAEMON] Penghapusan satu-persatu terlalu lambat! Log pelacak baru bereplikasi — sapu seluruh berkas .log serentak!",
               "sys-warn"
             );
           }
@@ -580,7 +580,7 @@
         const remaining = countMatchingFiles(ctx.fs, "C:\\", "*.log");
         return [
           {
-            label: "Eksekusi sapuan wildcard untuk berkas .log (del *.log)",
+            label: "Sapu seluruh berkas .log sekaligus menggunakan wildcard",
             done: ctx.hasExecutedWildcard("del") && remaining === 0
           }
         ];
@@ -595,8 +595,8 @@
       judul: "File Tersembunyi",
       kategori: "Inspeksi",
       narasi:
-        "Jejak log bersih! Intel satelit mendeteksi berkas konfigurasi rahasia bernama override.cfg di direktori C:\\, namun berkas itu disembunyikan oleh atribut sistem (+H) sehingga tidak terlihat di dir biasa. Buka atribut hidden-nya lalu baca isinya.",
-      objektif: "Hilangkan atribut hidden override.cfg (attrib -h override.cfg) lalu baca isinya (type).",
+        "Jejak log bersih! Intel satelit mendeteksi berkas konfigurasi rahasia bernama override.cfg di direktori C:\\, namun berkas itu disembunyikan oleh atribut sistem (+H) sehingga tidak terlihat pada pemindaian direktori biasa. Buka atribut hidden-nya lalu baca isinya.",
+      objektif: "Cabut atribut tersembunyi (hidden) dari berkas override.cfg, lalu baca isinya.",
       hint: "Ketik attrib -h override.cfg untuk membuka kunci visibilitas, lalu ketik type override.cfg.",
       startPath: "C:\\",
       expectedCommands: ["attrib", "type"],
@@ -611,7 +611,7 @@
                 "[OMEGA OVERRIDE CONFIG - 1998]\n" +
                 "GATE_PROTOCOL=STEEL_LOCK_09\n" +
                 "TARGET_BINARY=exit.exe (tertanam di cabang jaringan internal)\n" +
-                "NEXT_PHASE=Jalankan pemetaan TREE untuk melacak lokasi exit.exe!"
+                "NEXT_PHASE=Petakan seluruh struktur folder jaringan untuk melacak lokasi exit.exe!"
             },
             "config.sys": { type: "file", hidden: false, system: true, content: "FILES=40\nBUFFERS=20" },
             SAFEZONE: {
@@ -635,11 +635,11 @@
         const unhidden = Boolean(node && !node.hidden);
         return [
           {
-            label: "Buka atribut hidden override.cfg (attrib -h override.cfg)",
+            label: "Buka visibilitas atribut hidden pada override.cfg",
             done: unhidden
           },
           {
-            label: "Baca isi override.cfg (type override.cfg)",
+            label: "Baca isi berkas override.cfg",
             done: unhidden && ctx.hasReadFile("C:\\override.cfg")
           }
         ];
@@ -656,7 +656,7 @@
       kategori: "Navigasi",
       narasi:
         "Konfigurasi terbaca! Berkas eksekusi pintu keluar bernama exit.exe tersembunyi di salah satu sub-direktori jaringan C:\\. Tampilkan peta struktur folder secara menyeluruh, lalu navigasikan terminal masuk tepat ke direktori tempat exit.exe berada.",
-      objektif: "Tampilkan struktur folder (tree) lalu masuk ke folder lokasi exit.exe (cd).",
+      objektif: "Tampilkan peta struktur seluruh folder jaringan, lalu masuk ke direktori tempat exit.exe berada.",
       hint: "Ketik tree untuk melihat pohon folder dan lokasi exit.exe, lalu gunakan cd VAULT\\OMEGA (atau cd bertahap).",
       startPath: "C:\\",
       expectedCommands: ["tree", "cd"],
@@ -724,9 +724,9 @@
       },
       getChecklist: function (ctx) {
         return [
-          { label: "Petakan pohon struktur folder (tree)", done: ctx.hasExecuted("tree") },
+          { label: "Tampilkan pohon struktur direktori dan berkas", done: ctx.hasExecuted("tree") },
           {
-            label: "Masuk ke direktori lokasi exit.exe (C:\\VAULT\\OMEGA)",
+            label: "Masuk ke direktori lokasi exit.exe berada",
             done: ctx.cwd.toUpperCase() === "C:\\VAULT\\OMEGA"
           }
         ];
@@ -741,9 +741,9 @@
       judul: "Protokol Pelarian",
       kategori: "Manajemen File",
       narasi:
-        "TAHAP AKHIR! Anda berada tepat di ruang kendali C:\\VAULT\\OMEGA. Untuk memicu hidrolik pintu baja: (1) Buat sinyal darurat sos.txt berisi \"OPEN\", (2) Salin seluruh kunci .key dari direktori ini ke drive D:\\ sebagai otorisasi ganda, dan (3) Tutup jejak dengan membersihkan layar (cls)!",
+        "TAHAP AKHIR! Anda berada tepat di ruang kendali C:\\VAULT\\OMEGA. Untuk memicu hidrolik pintu baja: (1) Buat sinyal darurat sos.txt berisi \"OPEN\", (2) Salin seluruh kunci .key dari direktori ini ke drive D:\\ sebagai otorisasi ganda, dan (3) Tutup jejak dengan membersihkan layar terminal sebagai langkah penutup!",
       objektif:
-        "Buat sos.txt berisi OPEN (echo OPEN > sos.txt), salin semua .key ke D:\\ (copy *.key D:\\), lalu jalankan cls.",
+        "Buat berkas sos.txt berisi teks \"OPEN\", salin seluruh berkas .key ke drive D:\\, lalu bersihkan layar terminal sebagai langkah akhir.",
       hint: "Jalankan berurutan: 1) echo OPEN > sos.txt  2) copy *.key D:\\  3) cls",
       startPath: "C:\\VAULT\\OMEGA",
       expectedCommands: ["echo", "copy", "cls"],
@@ -780,15 +780,15 @@
         const prepDone = sosValid && keysOnD;
         return [
           {
-            label: "Buat sos.txt berisi \"OPEN\" (echo OPEN > sos.txt)",
+            label: "Buat berkas sos.txt berisi teks \"OPEN\"",
             done: sosValid
           },
           {
-            label: "Salin seluruh berkas .key ke D:\\ (copy *.key D:\\)",
+            label: "Salin seluruh berkas .key ke drive D:\\",
             done: keysOnD
           },
           {
-            label: "Bersihkan jejak terminal sebagai langkah akhir (cls)",
+            label: "Bersihkan layar terminal sebagai langkah penutup",
             done: prepDone && ctx.lastCommandBase === "cls"
           }
         ];

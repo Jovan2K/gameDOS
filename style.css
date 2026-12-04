@@ -491,6 +491,7 @@ body.glitch-active .app-shell {
 }
 
 input[type="text"],
+input[type="password"],
 textarea,
 .retro-select {
   width: 100%;
@@ -506,6 +507,7 @@ textarea,
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
 textarea:focus,
 .retro-select:focus {
   border-color: var(--accent);
@@ -1111,7 +1113,13 @@ textarea:focus,
 .objective-checklist li {
   color: var(--text-muted);
   display: flex;
+  align-items: flex-start;
   gap: 7px;
+}
+
+.objective-checklist li span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .objective-checklist li.done {
@@ -1183,6 +1191,12 @@ textarea:focus,
 
 .term-line.sys-warn {
   color: var(--warning);
+}
+
+.term-line.sys-divider {
+  border-bottom: 1px dashed var(--border-color);
+  margin: 6px 0 10px;
+  height: 1px;
 }
 
 .term-line.file-content {
