@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="green" data-crt="on" data-font="medium">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOS: SYSTEM LOCKED // 1998 Server Room Escape</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Optional CRT Overlay Layer -->
+  <div id="crt-overlay" class="crt-overlay" aria-hidden="true"></div>
+  <div id="glitch-overlay" class="glitch-overlay" aria-hidden="true"></div>
+
+  <!-- Blast Door Escape Animation Overlay -->
+  <div id="blast-door-overlay" class="blast-door-overlay hidden" aria-hidden="true">
+    <div class="blast-door blast-door-left">
+      <div class="door-stripe"></div>
+      <div class="door-label">SECTOR_09 // LOCKDOWN</div>
+    </div>
+    <div class="blast-door blast-door-right">
+      <div class="door-stripe"></div>
+      <div class="door-label">ACCESS OVERRIDE: GRANTED</div>
+    </div>
+    <div class="blast-door-center-msg">
+      <div class="neon-badge">STEEL BLAST DOOR UNLOCKED</div>
+      <p>Protokol Pelarian Berhasil Dieksekusi...</p>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="app-shell">
+
+    <!-- ==================== 1. MAIN MENU VIEW ==================== -->
+    <section id="view-menu" class="view view-active" aria-label="Main Menu">
+      <div class="menu-container panel-frame">
+        <div class="terminal-topbar">
+          <span class="dot"></span>
+          <span class="status-text">NODE: FAC-1998-SRV09 // KERNEL LOCKDOWN ACTIVE</span>
+          <span class="blink-tag">[REC]</span>
+        </div>
+
+        <header class="hero-header">
+          <pre class="ascii-logo" aria-label="DOS: SYSTEM LOCKED">
+ ____   ___  ____  _   ____  _   _ ____ _____ _____ __  __   _     ___   ____ _  _______ ____  
+|  _ \ / _ \/ ___|(_) / ___|| | | / ___|_   _| ____|  \/  | | |   / _ \ / ___| |/ / ____|  _ \ 
+| | | | | | \___ \ _  \___ \| |_| \___ \ | | |  _| | |\/| | | |  | | | | |   | ' /|  _| | | | |
+| |_| | |_| |___) | |  ___) |  _  |___) || | | |___| |  | | | |__| |_| | |___| . \| |___| |_| |
+|____/ \___/|____/(_) |____/|_| |_|____/ |_| |_____|_|  |_| |_____\___/ \____|_|\_\_____|____/ 
+          </pre>
+          <h1 class="mobile-title">DOS: SYSTEM LOCKED</h1>
+          <p class="hero-subtitle">1998 SERVER ROOM INFILTRATION &amp; SURVIVAL TERMINAL</p>
+        </header>
+
+        <div class="menu-grid">
+          <!-- Identity Box -->
+          <div class="identity-card sub-panel">
+            <div class="sub-panel-header">
+              <span>// AGENT CREDENTIALS</span>
+              <span class="badge-chip">AUTH_REQ</span>
+            </div>
+            <div class="form-group">
+              <label for="input-callsign">AGENT CALLSIGN</label>
+              <input
+                type="text"
+                id="input-callsign"
+                maxlength="32"
+                placeholder="Masukkan Callsign (mis. Agent_Raka)"
+                autocomplete="off"
+              />
+            </div>
+            <div class="form-group">
+              <label for="input-division">DIVISION / SECTOR</label>
+              <input
+                type="text"
+                id="input-division"
+                maxlength="32"
+                placeholder="Masukkan Sektor (mis. Recon-X / Sector-07)"
+                autocomplete="off"
+              />
+            </div>
+            <p id="menu-auth-error" class="error-inline hidden" role="alert">
+              [AUTH_ERR] Callsign dan Division wajib diisi sebelum mengakses server!
+            </p>
+            <div class="identity-meta">
+              <span>CLEARANCE STATUS: <strong class="accent-text">STANDBY</strong></span>
+              <span>PROTOCOL: <strong class="accent-text">MS-DOS 6.22 SHELL</strong></span>
+            </div>
+          </div>
+
+          <!-- Navigation Menu -->
+          <nav class="menu-actions sub-panel" aria-label="Primary Navigation">
+            <div class="sub-panel-header">
+              <span>// COMMAND DECK</span>
+              <span class="badge-chip">READY</span>
+            </div>
+            <button id="btn-play" class="btn btn-primary btn-lg" type="button">
+              <span class="btn-prefix">&gt;_</span> PLAY MISSION
+            </button>
+            <button id="btn-manual" class="btn btn-secondary" type="button">
+              <span class="btn-prefix">[F1]</span> FIELD MANUAL (SURVIVAL GUIDE)
+            </button>
+            <button id="btn-howto" class="btn btn-secondary" type="button">
+              <span class="btn-prefix">[F2]</span> HOW TO PLAY
+            </button>
+            <button id="btn-settings" class="btn btn-secondary" type="button">
+              <span class="btn-prefix">[F3]</span> SYSTEM SETTINGS
+            </button>
+            <button id="btn-hof" class="btn btn-secondary" type="button">
+              <span class="btn-prefix">[F4]</span> HALL OF FAME
+            </button>
+          </nav>
+        </div>
+
+        <footer class="menu-footer">
+          <span>TRANSMISSION ENCRYPTED // PINTU BAJA TERKUNCI OTOMATIS</span>
+          <span id="custom-stage-indicator" class="accent-text"></span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== 2. FIELD MANUAL VIEW ==================== -->
+    <section id="view-manual" class="view hidden" aria-label="Field Manual">
+      <div class="page-container panel-frame">
+        <div class="terminal-topbar">
+          <span class="status-text">DOC_ID: FM-1998-DOS // TEKNISI DARURAT SURVIVAL GUIDE</span>
+          <button id="btn-manual-back" class="btn btn-sm btn-ghost" type="button">[ESC] KEMBALI KE MENU</button>
+        </div>
+
+        <div class="section-banner">
+          <div>
+            <h2>FIELD MANUAL // BUKU SAKU SURVIVAL DOS</h2>
+            <p id="manual-subtitle" class="muted-text">
+              Pahami protokol baris perintah berikut sebelum pintu ruang server terkunci permanen. Klik kartu untuk simulasi perintah.
+            </p>
+          </div>
+          <div id="manual-briefing-cta" class="hidden">
+            <button id="btn-enter-server" class="btn btn-primary btn-lg pulse-glow" type="button">
+              ENTER SERVER ROOM &gt;&gt;
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="filter-bar" role="tablist" aria-label="Filter Kategori Perintah">
+          <button class="filter-tab active" data-filter="ALL" type="button">SEMUA PROTOKOL</button>
+          <button class="filter-tab" data-filter="NAVIGASI" type="button">NAVIGASI</button>
+          <button class="filter-tab" data-filter="INSPEKSI" type="button">INSPEKSI</button>
+          <button class="filter-tab" data-filter="MANAJEMEN" type="button">MANAJEMEN FILE</button>
+          <button class="filter-tab" data-filter="TAKTIK" type="button">TAKTIKAL &amp; WILDCARD</button>
+        </div>
+
+        <div class="manual-layout">
+          <div id="manual-cards-grid" class="manual-cards-grid">
+            <!-- Populated dynamically by app.js -->
+          </div>
+
+          <aside id="manual-inspector" class="manual-inspector sub-panel">
+            <div class="sub-panel-header">
+              <span>// SIMULASI TERMINAL</span>
+              <span id="inspector-cat-badge" class="badge-chip">SELECT_CMD</span>
+            </div>
+            <div id="inspector-content" class="inspector-content">
+              <p class="muted-text">Pilih salah satu kartu perintah di sebelah kiri untuk melihat sintaks teknis, fungsi darurat, dan simulasi outputnya.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. HOW TO PLAY VIEW ==================== -->
+    <section id="view-howto" class="view hidden" aria-label="How To Play">
+      <div class="page-container panel-frame">
+        <div class="terminal-topbar">
+          <span class="status-text">BRIEFING_OPS // PROTOKOL OPERASI RUANG SERVER</span>
+          <button id="btn-howto-back" class="btn btn-sm btn-ghost" type="button">[ESC] KEMBALI KE MENU</button>
+        </div>
+
+        <div class="section-banner">
+          <div>
+            <h2>HOW TO PLAY // PANDUAN MISI</h2>
+            <p class="muted-text">Cara bertahan hidup dan membobol kunci sistem 1998 Server Room.</p>
+          </div>
+        </div>
+
+        <div class="howto-grid">
+          <article class="sub-panel howto-card">
+            <div class="sub-panel-header"><span>01 // SKENARIO LOCKDOWN</span></div>
+            <p>
+              Anda terjebak di ruang server tahun 1998 yang terkunci oleh protokol pertahanan otomatis.
+              Satu-satunya cara keluar adalah mengeksekusi serangkaian perintah <strong>MS-DOS</strong> melalui terminal utama untuk memulihkan kunci akses dan membuka pintu baja.
+            </p>
+          </article>
+
+          <article class="sub-panel howto-card">
+            <div class="sub-panel-header"><span>02 // TERMINAL INTERAKTIF</span></div>
+            <ul>
+              <li>Ketik perintah di jendela terminal sebelah kanan lalu tekan <strong>ENTER</strong>.</li>
+              <li>Perintah bersifat <em>case-insensitive</em> (huruf besar atau kecil sama saja).</li>
+              <li>Gunakan panah <strong>ATAS / BAWAH</strong> untuk mengulang riwayat perintah sebelumnya.</li>
+              <li>Gunakan tombol <strong>TAB</strong> untuk melengkapi nama file/folder di direktori aktif.</li>
+            </ul>
+          </article>
+
+          <article class="sub-panel howto-card">
+            <div class="sub-panel-header"><span>03 // SYSTEM INTEGRITY &amp; ALERT</span></div>
+            <p>
+              Setiap perintah yang salah atau tidak valid akan memicu pelacakan firewall dan menurunkan <strong>System Integrity</strong>.
+              Jaga System Integrity tetap tinggi untuk meraih <strong>Clearance Rank S</strong> saat misi selesai!
+            </p>
+          </article>
+
+          <article class="sub-panel howto-card">
+            <div class="sub-panel-header"><span>04 // INTEL &amp; NAVIGASI MISI</span></div>
+            <p>
+              Pantau <strong>Mission Tracker</strong> di panel kiri untuk membaca transmisi radio dari Pusat Komando dan daftar objektif aktif.
+              Jika buntu, gunakan <strong>Request Intel / Hint</strong> untuk membuka petunjuk taktis terenkripsi.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SETTINGS VIEW ==================== -->
+    <section id="view-settings" class="view hidden" aria-label="Settings">
+      <div class="page-container panel-frame">
+        <div class="terminal-topbar">
+          <span class="status-text">CONFIG_SYS // PENGATURAN PERANGKAT KERAS TERMINAL</span>
+          <button id="btn-settings-back" class="btn btn-sm btn-ghost" type="button">[ESC] KEMBALI KE MENU</button>
+        </div>
+
+        <div class="section-banner">
+          <div>
+            <h2>SYSTEM SETTINGS // KONFIGURASI LAYAR &amp; AUDIO</h2>
+            <p class="muted-text">Sesuaikan tampilan monitor CRT dan modul suara mekanik.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="sub-panel setting-block">
+            <h3>1. PHOSPHOR MONITOR THEME</h3>
+            <p class="muted-text">Pilih spektrum warna monitor CRT 1998.</p>
+            <div class="theme-options" role="radiogroup" aria-label="Monitor Theme">
+              <button class="theme-card active" data-theme-choice="green" type="button">
+                <span class="swatch swatch-green"></span>
+                <strong>GREEN PHOSPHOR</strong>
+                <small>IBM 5151 Classic</small>
+              </button>
+              <button class="theme-card" data-theme-choice="amber" type="button">
+                <span class="swatch swatch-amber"></span>
+                <strong>AMBER RETRO</strong>
+                <small>High-Contrast P3</small>
+              </button>
+              <button class="theme-card" data-theme-choice="blue" type="button">
+                <span class="swatch swatch-blue"></span>
+                <strong>CYBER BLUE</strong>
+                <small>Deep Net Terminal</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="sub-panel setting-block">
+            <h3>2. AUDIO &amp; CRT DISPLAY</h3>
+            <div class="toggle-row">
+              <div>
+                <strong>SFX Audio (Web Audio API)</strong>
+                <small class="muted-text">Ketikan mekanik, beep akses, buzzer error, dan efek pintu baja.</small>
+              </div>
+              <button id="toggle-sfx" class="btn btn-toggle active" type="button" aria-pressed="true">ON</button>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <strong>CRT Scanlines &amp; Glow</strong>
+                <small class="muted-text">Garis pindai layar tabung retro opsional.</small>
+              </div>
+              <button id="toggle-crt" class="btn btn-toggle active" type="button" aria-pressed="true">ON</button>
+            </div>
+          </div>
+
+          <div class="sub-panel setting-block">
+            <h3>3. UKURAN FONT TERMINAL</h3>
+            <p class="muted-text">Atur kenyamanan baca baris perintah dan log sistem.</p>
+            <div class="font-options">
+              <button class="btn btn-option" data-font-choice="small" type="button">KECIL (13px)</button>
+              <button class="btn btn-option active" data-font-choice="medium" type="button">SEDANG (15px)</button>
+              <button class="btn btn-option" data-font-choice="large" type="button">BESAR (17px)</button>
+            </div>
+          </div>
+
+          <div class="sub-panel setting-block danger-zone">
+            <h3>4. MAINTENANCE &amp; SAVE DATA</h3>
+            <p class="muted-text">Menghapus seluruh catatan Hall of Fame, stage kustom, dan log arsip lokal.</p>
+            <button id="btn-reset-data" class="btn btn-danger" type="button">RESET ALL SAVE DATA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. HALL OF FAME VIEW ==================== -->
+    <section id="view-hof" class="view hidden" aria-label="Hall of Fame">
+      <div class="page-container panel-frame">
+        <div class="terminal-topbar">
+          <span class="status-text">ARCHIVE_NET // DAFTAR AGEN YANG BERHASIL LOLOS</span>
+          <button id="btn-hof-back" class="btn btn-sm btn-ghost" type="button">[ESC] KEMBALI KE MENU</button>
+        </div>
+
+        <div class="section-banner">
+          <div>
+            <h2>HALL OF FAME // REKOR PELARIAN AGEN</h2>
+            <p class="muted-text">Diurutkan berdasarkan System Integrity tertinggi dan waktu misi tercepat.</p>
+          </div>
+          <div class="hof-filter-wrap">
+            <label for="hof-filter-division" class="sr-only">Filter Division</label>
+            <select id="hof-filter-division" class="retro-select">
+              <option value="ALL">SEMUA DIVISION / SECTOR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper sub-panel">
+          <table class="retro-table" id="hof-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>AGENT CALLSIGN</th>
+                <th>DIVISION / SECTOR</th>
+                <th>RANK</th>
+                <th>INTEGRITY SCORE</th>
+                <th>MISSION TIME</th>
+                <th>TANGGAL</th>
+              </tr>
+            </thead>
+            <tbody id="hof-tbody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+          <p id="hof-empty" class="empty-state hidden">
+            Belum ada agen yang tercatat berhasil membuka pintu baja ruang server. Jadilah yang pertama!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. GAMEPLAY SCREEN ==================== -->
+    <section id="view-game" class="view hidden" aria-label="Gameplay Terminal">
+      <div class="game-shell panel-frame">
+        <!-- Top Neon Status Lamps Bar -->
+        <header class="game-topbar">
+          <div class="agent-pill">
+            <span class="pulse-dot"></span>
+            <span id="hud-agent-info">AGENT // SECTOR</span>
+          </div>
+          <div id="neon-lamps-bar" class="neon-lamps-bar" aria-label="Indikator Progres Misi">
+            <!-- Dynamically generated LED stage lamps -->
+          </div>
+          <div class="topbar-controls">
+            <button id="btn-quick-sfx" class="btn btn-xs btn-ghost" type="button" title="Toggle Audio">SFX: ON</button>
+            <button id="btn-pause" class="btn btn-xs btn-secondary" type="button">[PAUSE]</button>
+          </div>
+        </header>
+
+        <!-- Split Workspace: Left Mission Tracker + Right Interactive DOS Terminal -->
+        <div class="game-workspace">
+          <!-- LEFT PANEL: MISSION TRACKER -->
+          <aside class="mission-tracker sub-panel" aria-label="Mission Tracker">
+            <div class="sub-panel-header">
+              <span id="stage-badge">LAYER 01 / 10</span>
+              <span id="stage-category-chip" class="badge-chip">NAVIGASI</span>
+            </div>
+
+            <div class="stage-title-box">
+              <h2 id="stage-title">ORIENTASI</h2>
+            </div>
+
+            <!-- Integrity & Security Alert -->
+            <div class="telemetry-box">
+              <div class="telemetry-row">
+                <span>SYSTEM INTEGRITY</span>
+                <strong id="integrity-value">100%</strong>
+              </div>
+              <div class="integrity-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <div id="integrity-bar" class="integrity-fill" style="width: 100%"></div>
+              </div>
+              <div class="telemetry-meta">
+                <span>ALERT: <strong id="security-alert-level" class="alert-nominal">NOMINAL</strong></span>
+                <span>TIME: <strong id="mission-timer">00:00</strong></span>
+              </div>
+            </div>
+
+            <!-- Radio Transmission (Typewriter) -->
+            <div class="radio-box">
+              <div class="radio-header">
+                <span class="radio-wave">((•))</span>
+                <span>COMMAND RADIO // ENCRYPTED</span>
+                <button id="btn-skip-typewriter" class="btn-link" type="button" title="Tampilkan langsung">[SKIP]</button>
+              </div>
+              <p id="radio-narrative" class="radio-text"></p>
+            </div>
+
+            <!-- Active Objective -->
+            <div class="objective-box">
+              <div class="objective-header">// OBJEKTIF AKTIF</div>
+              <p id="stage-objective" class="objective-main"></p>
+              <ul id="stage-checklist" class="objective-checklist">
+                <!-- Sub-objective statuses -->
+              </ul>
+            </div>
+
+            <!-- Hint Display -->
+            <div id="intel-box" class="intel-box hidden">
+              <div class="intel-header">// DECRYPTED INTEL</div>
+              <p id="intel-text"></p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="tracker-actions">
+              <button id="btn-request-intel" class="btn btn-secondary btn-block" type="button">
+                [?] REQUEST INTEL / HINT
+              </button>
+            </div>
+          </aside>
+
+          <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL -->
+          <main class="dos-terminal-panel sub-panel" aria-label="Interactive DOS Terminal">
+            <div class="sub-panel-header">
+              <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
+              <span class="muted-text">PANAH ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+            </div>
+
+            <div id="terminal-output" class="terminal-output" tabindex="0">
+              <!-- Terminal output lines rendered here -->
+            </div>
+
+            <form id="terminal-form" class="terminal-input-row" autocomplete="off">
+              <label for="terminal-input" id="terminal-prompt" class="terminal-prompt">C:\&gt;</label>
+              <input
+                type="text"
+                id="terminal-input"
+                class="terminal-input"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                placeholder="Ketik perintah DOS..."
+              />
+            </form>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. MISSION DEBRIEFING VIEW ==================== -->
+    <section id="view-debrief" class="view hidden" aria-label="Mission Debriefing">
+      <div class="page-container panel-frame debrief-frame">
+        <div class="terminal-topbar">
+          <span class="status-text">CLASSIFIED DOSSIER // MISSION DEBRIEFING COMPLETE</span>
+          <span class="badge-chip">END_OF_TRANSMISSION</span>
+        </div>
+
+        <div class="debrief-hero">
+          <div class="debrief-rank-seal" id="debrief-rank-box">
+            <span class="rank-label">CLEARANCE RANK</span>
+            <strong id="debrief-rank" class="rank-letter">S</strong>
+          </div>
+          <div class="debrief-summary">
+            <h2>MISSION DEBRIEFING // AGENT REPORT</h2>
+            <p id="debrief-verdict" class="accent-text">
+              Pintu baja ruang server berhasil dibuka. Seluruh protokol darurat tereksekusi dengan presisi tinggi.
+            </p>
+            <div class="debrief-meta-grid">
+              <div class="meta-cell">
+                <small>AGENT CALLSIGN</small>
+                <strong id="debrief-callsign">-</strong>
+              </div>
+              <div class="meta-cell">
+                <small>DIVISION / SECTOR</small>
+                <strong id="debrief-division">-</strong>
+              </div>
+              <div class="meta-cell">
+                <small>SYSTEM INTEGRITY SCORE</small>
+                <strong id="debrief-integrity">100%</strong>
+              </div>
+              <div class="meta-cell">
+                <small>MISSION TIME</small>
+                <strong id="debrief-time">00:00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RPG-style Diagnostic Log -->
+        <div class="debrief-diagnostics sub-panel">
+          <div class="sub-panel-header">
+            <span>// DIAGNOSTIC LOG (PROFIL KEMAMPUAN OPERATIF)</span>
+            <span class="badge-chip">RPG_TELEMETRY</span>
+          </div>
+          <div id="diagnostic-stats-grid" class="diagnostic-stats-grid">
+            <!-- Populated dynamically with Navigation, Inspection, File Mgmt RPG bars -->
+          </div>
+          <div id="diagnostic-log-notes" class="diagnostic-log-notes">
+            <!-- Immersive technician summary notes -->
+          </div>
+        </div>
+
+        <div class="debrief-actions no-print">
+          <button id="btn-print-report" class="btn btn-primary" type="button">
+            DOWNLOAD / PRINT MISSION REPORT
+          </button>
+          <button id="btn-download-txt" class="btn btn-secondary" type="button">
+            SAVE DOSSIER (.TXT)
+          </button>
+          <button id="btn-debrief-hof" class="btn btn-secondary" type="button">
+            VIEW HALL OF FAME
+          </button>
+          <button id="btn-play-again" class="btn btn-ghost" type="button">
+            PLAY AGAIN
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+  <!-- PAUSE MODAL -->
+  <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-box panel-frame">
+      <div class="sub-panel-header">
+        <span id="pause-title">// MISSION PAUSED</span>
+        <span class="badge-chip">TIMER_HALTED</span>
+      </div>
+      <p class="muted-text">Transmisi radio dan penghitung waktu dihentikan sementara.</p>
+      <div class="modal-stack-actions">
+        <button id="btn-resume-game" class="btn btn-primary" type="button">RESUME MISSION</button>
+        <button id="btn-pause-manual" class="btn btn-secondary" type="button">OPEN FIELD MANUAL (QUICK PEEK)</button>
+        <button id="btn-restart-stage" class="btn btn-secondary" type="button">RESET CURRENT LAYER</button>
+        <button id="btn-abort-mission" class="btn btn-danger" type="button">ABORT TO MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK FIELD MANUAL PEEK MODAL (DURING PAUSE) -->
+  <div id="modal-quick-manual" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quick-manual-title">
+    <div class="modal-box modal-lg panel-frame">
+      <div class="sub-panel-header">
+        <span id="quick-manual-title">// POCKET SURVIVAL REFERENCE</span>
+        <button id="btn-close-quick-manual" class="btn btn-xs btn-ghost" type="button">[X] TUTUP</button>
+      </div>
+      <div id="quick-manual-list" class="quick-manual-list"></div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (FOR RESET SAVE DATA) -->
+  <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-box panel-frame">
+      <div class="sub-panel-header">
+        <span id="confirm-title">// SYSTEM CONFIRMATION</span>
+        <span class="badge-chip">WARNING</span>
+      </div>
+      <p id="confirm-message"></p>
+      <div class="modal-row-actions">
+        <button id="btn-confirm-yes" class="btn btn-danger" type="button">KONFIRMASI</button>
+        <button id="btn-confirm-no" class="btn btn-secondary" type="button">BATALKAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECRET ADMIN MODAL: STAGE BUILDER (admin --addstage) -->
+  <div id="modal-addstage" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addstage-title">
+    <div class="modal-box modal-xl panel-frame">
+      <div class="sub-panel-header">
+        <span id="addstage-title">// ADMIN OVERRIDE: STAGE BUILDER (CUSTOM LAYER)</span>
+        <button id="btn-close-addstage" class="btn btn-xs btn-ghost" type="button">[X] TUTUP</button>
+      </div>
+
+      <div class="admin-grid">
+        <form id="form-addstage" class="admin-form">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="sb-judul">Judul Stage</label>
+              <input type="text" id="sb-judul" required placeholder="Mis. Isolasi Port Darurat" />
+            </div>
+            <div class="form-group">
+              <label for="sb-kategori">Kategori</label>
+              <select id="sb-kategori" class="retro-select">
+                <option value="Navigasi">Navigasi</option>
+                <option value="Inspeksi">Inspeksi</option>
+                <option value="Manajemen File">Manajemen File</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sb-narasi">Narasi Radio</label>
+            <textarea id="sb-narasi" rows="2" required placeholder="Teks transmisi komando..."></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="sb-objektif">Objektif Aktif</label>
+              <input type="text" id="sb-objektif" required placeholder="Mis. Buat folder ARCHIVE dan salin log.dat" />
+            </div>
+            <div class="form-group">
+              <label for="sb-hint">Intel / Hint</label>
+              <input type="text" id="sb-hint" required placeholder="Mis. Gunakan md ARCHIVE lalu copy log.dat ARCHIVE" />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="sb-startpath">Start Path</label>
+              <input type="text" id="sb-startpath" value="C:\" required />
+            </div>
+            <div class="form-group">
+              <label for="sb-rule-type">Aturan Validasi</label>
+              <select id="sb-rule-type" class="retro-select">
+                <option value="file_exists">File Ada (Target Path)</option>
+                <option value="dir_exists">Folder Ada (Target Path)</option>
+                <option value="file_missing">File Dihapus (Target Path)</option>
+                <option value="cwd_equals">Lokasi Aktif (CWD)</option>
+                <option value="cmd_executed">Perintah Dijalankan</option>
+                <option value="file_read">File Dibaca (type)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sb-rule-target">Target Validasi</label>
+              <input type="text" id="sb-rule-target" required placeholder="Mis. C:\ARCHIVE\log.dat" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sb-fs">Initial Virtual File System (JSON)</label>
+            <textarea id="sb-fs" rows="6" spellcheck="false">{
+  "C:": {
+    "type": "dir",
+    "children": {
+      "log.dat": { "type": "file", "content": "SYSTEM_OK", "hidden": false }
+    }
+  },
+  "D:": { "type": "dir", "children": {} }
+}</textarea>
+          </div>
+
+          <p id="sb-feedback" class="error-inline hidden"></p>
+
+          <div class="modal-row-actions">
+            <button type="submit" class="btn btn-primary">SIMPAN KE CAMPAIGN (LOCAL)</button>
+            <button id="btn-export-stage-json" class="btn btn-secondary" type="button">EXPORT JSON</button>
+          </div>
+        </form>
+
+        <div class="admin-sidebar sub-panel">
+          <div class="sub-panel-header">
+            <span>STAGE KUSTOM TERSIMPAN</span>
+          </div>
+          <div id="custom-stages-list" class="custom-stages-list"></div>
+          <div class="sub-panel-header">
+            <span>EXPORT JSON OUTPUT</span>
+          </div>
+          <textarea id="sb-json-output" class="json-export-box" rows="8" readonly placeholder="Klik EXPORT JSON untuk menyalin struktur stage ke stages.js"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECRET ADMIN MODAL: TEACHER REPORT DASHBOARD (admin --report) -->
+  <div id="modal-report" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-box modal-xl panel-frame">
+      <div class="sub-panel-header">
+        <span id="report-title">// ADMIN OVERRIDE: DASHBOARD EVALUASI GURU TERSEMBUNYI</span>
+        <button id="btn-close-report" class="btn btn-xs btn-ghost" type="button">[X] TUTUP</button>
+      </div>
+
+      <div class="report-toolbar">
+        <div class="report-filters">
+          <input type="text" id="report-search" placeholder="Cari Nama / Callsign..." />
+          <select id="report-filter-class" class="retro-select">
+            <option value="ALL">Semua Kelas / Division</option>
+          </select>
+        </div>
+        <div class="report-actions">
+          <button id="btn-export-csv" class="btn btn-primary" type="button">EXPORT CSV (EXCEL)</button>
+          <button id="btn-clear-reports" class="btn btn-danger btn-sm" type="button">HAPUS REKAP</button>
+        </div>
+      </div>
+
+      <div id="report-summary-bar" class="report-summary-bar">
+        <!-- Class average, total students, pass stats -->
+      </div>
+
+      <div class="table-wrapper sub-panel">
+        <table class="retro-table">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama / Callsign</th>
+              <th>Kelas / Division</th>
+              <th>Skor (0-100)</th>
+              <th>Rank</th>
+              <th>Durasi</th>
+              <th>Salah</th>
+              <th>Hint</th>
+              <th>Detail Perintah Belum Dikuasai</th>
+              <th>Waktu Selesai</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+        <p id="report-empty" class="empty-state hidden">Belum ada data penilaian siswa yang terekam di browser ini.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="stages.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

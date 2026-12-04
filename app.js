@@ -1,0 +1,2377 @@
+/* ==========================================================================
+   DOS: SYSTEM LOCKED // Core Game Engine, DOS VFS Shell, Web Audio & Admin Tools
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const StagesAPI = window.DOS_STAGES_API;
+
+  const STORAGE_KEYS = {
+    SETTINGS: "dos_sys_locked_settings_v1",
+    HOF: "dos_sys_locked_hof_v1",
+    REPORTS: "dos_sys_locked_reports_v1",
+    CUSTOM_STAGES: "dos_sys_locked_custom_stages_v1",
+    LAST_AGENT: "dos_sys_locked_last_agent_v1"
+  };
+
+  const DEFAULT_SETTINGS = {
+    theme: "green",
+    sfx: true,
+    crt: true,
+    font: "medium"
+  };
+
+  /* -------------------- FIELD MANUAL DATA -------------------- */
+  const FIELD_MANUAL_CARDS = [
+    {
+      cmd: "dir",
+      title: "DIR",
+      category: "NAVIGASI",
+      shortDesc: "Memindai isi direktori aktif (folder & berkas).",
+      syntax: "dir [path] [/a]",
+      survivalNote:
+        "Gunakan pertama kali saat masuk ke ruang server asing untuk memetakan folder dan berkas. Tambahkan /a untuk mengintip file berstatus hidden.",
+      exampleCmd: "C:\\> dir",
+      exampleOutput:
+        " Directory of C:\\\n\n<DIR>          SERVER\n<DIR>          LOGS\n         29 bytes  boot.ini"
+    },
+    {
+      cmd: "cd",
+      title: "CD",
+      category: "NAVIGASI",
+      shortDesc: "Berpindah masuk ke direktori target.",
+      syntax: "cd <nama_folder_atau_path>",
+      survivalNote:
+        "Navigasi cepat antar cabang direktori server. Dapat berupa satu langkah (cd SERVER) atau jalur bertingkat (cd VAULT\\OMEGA).",
+      exampleCmd: "C:\\> cd SERVER",
+      exampleOutput: "C:\\SERVER>"
+    },
+    {
+      cmd: "cd..",
+      title: "CD.. / CD \\",
+      category: "NAVIGASI",
+      shortDesc: "Naik satu level folder atau langsung ke root drive.",
+      syntax: "cd..   atau   cd \\",
+      survivalNote:
+        "Jalur mundur cepat ketika Anda selesai memeriksa sub-folder dan harus segera kembali ke direktori induk atau akar C:\\.",
+      exampleCmd: "C:\\SERVER> cd..",
+      exampleOutput: "C:\\>"
+    },
+    {
+      cmd: "tree",
+      title: "TREE",
+      category: "NAVIGASI",
+      shortDesc: "Memetakan seluruh struktur cabang folder dan berkas.",
+      syntax: "tree [path]",
+      survivalNote:
+        "Radar topologi jaringan! Sangat vital ketika Anda harus melacak letak suatu file penting di dalam puluhan sub-direktori.",
+      exampleCmd: "C:\\> tree",
+      exampleOutput:
+        "C:\\\n├───SERVER\n│   └───akses.key\n└───VAULT\n    └───OMEGA\n        └───exit.exe"
+    },
+    {
+      cmd: "type",
+      title: "TYPE",
+      category: "INSPEKSI",
+      shortDesc: "Membaca dan menampilkan isi berkas teks.",
+      syntax: "type <nama_file>",
+      survivalNote:
+        "Digunakan untuk mendekripsi catatan teknisi, pesan darurat, dan berkas konfigurasi. Berkas berstatus HIDDEN harus dibuka atributnya lebih dulu.",
+      exampleCmd: "C:\\SERVER> type catatan.txt",
+      exampleOutput:
+        "[LOG DARURAT] Amankan kunci.dat ke folder BACKUP segera!"
+    },
+    {
+      cmd: "attrib",
+      title: "ATTRIB",
+      category: "INSPEKSI",
+      shortDesc: "Melihat atau mengubah atribut berkas (Hidden/ReadOnly).",
+      syntax: "attrib [-h|+h] <nama_file>",
+      survivalNote:
+        "Sistem keamanan sering menyembunyikan berkas vital dengan flag +H. Gunakan attrib -h <file> untuk membuka visibilitasnya.",
+      exampleCmd: "C:\\> attrib -h override.cfg",
+      exampleOutput: "Atribut file override.cfg diperbarui [HIDDEN: OFF]."
+    },
+    {
+      cmd: "md",
+      title: "MD",
+      category: "MANAJEMEN",
+      shortDesc: "Membuat direktori (folder) baru.",
+      syntax: "md <nama_folder>",
+      survivalNote:
+        "Membangun ruang isolasi atau cadangan data (misalnya BACKUP) sebelum melakukan operasi pembersihan sistem.",
+      exampleCmd: "C:\\SERVER> md BACKUP",
+      exampleOutput: "Direktori BACKUP berhasil dibuat."
+    },
+    {
+      cmd: "copy",
+      title: "COPY",
+      category: "MANAJEMEN",
+      shortDesc: "Menduplikasi berkas ke lokasi atau drive tujuan.",
+      syntax: "copy <sumber> <tujuan>",
+      survivalNote:
+        "Menggandakan kunci enkripsi ke folder cadangan atau ke drive D:\\ tanpa menghilangkan berkas aslinya.",
+      exampleCmd: "C:\\SERVER> copy kunci.dat BACKUP",
+      exampleOutput: "        1 file(s) copied."
+    },
+    {
+      cmd: "ren",
+      title: "REN",
+      category: "MANAJEMEN",
+      shortDesc: "Mengubah nama berkas atau direktori.",
+      syntax: "ren <nama_lama> <nama_baru>",
+      survivalNote:
+        "Mengonversi nama atau ekstensi berkas (misalnya kunci.dat menjadi akses.key) agar dikenali modul gerbang pintu.",
+      exampleCmd: "C:\\SERVER> ren kunci.dat akses.key",
+      exampleOutput: "Berkas kunci.dat diubah menjadi akses.key."
+    },
+    {
+      cmd: "del",
+      title: "DEL",
+      category: "MANAJEMEN",
+      shortDesc: "Menghapus berkas atau pola berkas dari sistem.",
+      syntax: "del <target_atau_wildcard>",
+      survivalNote:
+        "Membersihkan berkas pengunci (.tmp) atau log pelacak (.log). Berkas sistem terproteksi tidak dapat dihapus sembarangan.",
+      exampleCmd: "C:\\SERVER> del lock.tmp",
+      exampleOutput: "Berkas lock.tmp berhasil dihapus."
+    },
+    {
+      cmd: "move",
+      title: "MOVE",
+      category: "MANAJEMEN",
+      shortDesc: "Memindahkan berkas secara utuh ke folder lain.",
+      syntax: "move <sumber> <tujuan>",
+      survivalNote:
+        "Mengevakuasi berkas inti ke zona aman tanpa meninggalkan salinan di lokasi berbahaya.",
+      exampleCmd: "C:\\> move inti.sys SAFEZONE",
+      exampleOutput: "        1 file(s) moved."
+    },
+    {
+      cmd: "rd",
+      title: "RD",
+      category: "MANAJEMEN",
+      shortDesc: "Menghapus direktori yang sudah kosong.",
+      syntax: "rd <nama_folder>",
+      survivalNote:
+        "Memusnahkan direktori kosong yang mengganggu port sistem. Direktori yang masih berisi berkas akan ditolak.",
+      exampleCmd: "C:\\> rd TEMP",
+      exampleOutput: "Direktori TEMP berhasil dihapus."
+    },
+    {
+      cmd: "cls",
+      title: "CLS",
+      category: "TAKTIK",
+      shortDesc: "Membersihkan seluruh teks pada layar terminal.",
+      syntax: "cls",
+      survivalNote:
+        "Menghapus jejak perintah di layar sebelum audit keamanan memindai terminal atau sebagai langkah pembersihan akhir.",
+      exampleCmd: "C:\\SERVER> cls",
+      exampleOutput: "[Layar terminal dibersihkan — prompt siap]"
+    },
+    {
+      cmd: "*",
+      title: "WILDCARD (*)",
+      category: "TAKTIK",
+      shortDesc: "Karakter pengganti untuk operasi massal banyak berkas.",
+      syntax: "del *.log   atau   copy *.key D:\\",
+      survivalNote:
+        "Simbol bintang (*) mewakili karakter apa saja. Sangat krusial untuk menyapu semua .log atau menyalin semua .key sekaligus!",
+      exampleCmd: "C:\\> del *.log",
+      exampleOutput: "        4 file(s) deleted."
+    },
+    {
+      cmd: "echo",
+      title: "ECHO >",
+      category: "TAKTIK",
+      shortDesc: "Menulis teks sinyal darurat langsung ke dalam berkas baru.",
+      syntax: "echo <TEKS> > <nama_file>",
+      survivalNote:
+        "Menghasilkan berkas pemicu (payload teks) secara instan tanpa membuka editor teks terpisah.",
+      exampleCmd: "C:\\VAULT\\OMEGA> echo OPEN > sos.txt",
+      exampleOutput: "Stream ditulis ke sos.txt [OPEN]."
+    }
+  ];
+
+  /* -------------------- WEB AUDIO API ENGINE -------------------- */
+  const AudioEngine = {
+    ctx: null,
+    enabled: true,
+
+    ensureContext() {
+      if (!this.enabled) return null;
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    playKeyClick() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      const pitch = 780 + Math.random() * 240;
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.022);
+
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.026);
+    },
+
+    playBeepSuccess() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const notes = [880, 1318.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const start = now + idx * 0.085;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.11, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.15);
+      });
+    },
+
+    playErrorBuzzer() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.linearRampToValueAtTime(105, now + 0.22);
+
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    },
+
+    playRadioChirp() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(1480, now);
+      osc.frequency.setValueAtTime(1180, now + 0.03);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.085);
+    },
+
+    playBlastDoorOpen() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // 1. Heavy hydraulic rumble (filtered noise buffer)
+      const duration = 1.6;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.65;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(240, now);
+      filter.frequency.linearRampToValueAtTime(85, now + 1.4);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.01, now);
+      noiseGain.gain.linearRampToValueAtTime(0.28, now + 0.15);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+
+      // 2. Pneumatic steel clank sub-bass
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = "sawtooth";
+      subOsc.frequency.setValueAtTime(95, now);
+      subOsc.frequency.exponentialRampToValueAtTime(38, now + 0.9);
+      subGain.gain.setValueAtTime(0.18, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      subOsc.connect(subGain);
+      subGain.connect(ctx.destination);
+      subOsc.start(now);
+      subOsc.stop(now + 1.0);
+
+      // 3. Clearance unlocked fanfare chime
+      const fanfare = [523.25, 659.25, 783.99, 1046.5];
+      fanfare.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        const start = now + 0.85 + idx * 0.11;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.11, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    }
+  };
+
+  /* -------------------- STORAGE HELPERS -------------------- */
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      // Ignore quota errors gracefully
+    }
+  }
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  /* -------------------- APPLICATION STATE -------------------- */
+  const appState = {
+    settings: Object.assign({}, DEFAULT_SETTINGS, loadJSON(STORAGE_KEYS.SETTINGS, {})),
+    manualMode: "browse", // "browse" | "briefing"
+    selectedManualCmd: "dir",
+    manualFilter: "ALL",
+    game: {
+      active: false,
+      paused: false,
+      transitioning: false,
+      callsign: "",
+      division: "",
+      stages: [],
+      stageIndex: 0,
+      fs: null,
+      cwd: "C:\\",
+      integrity: 100,
+      elapsedSec: 0,
+      timerHandle: null,
+      typewriterHandle: null,
+      fullNarrative: "",
+      commandHistory: [],
+      historyCursor: -1,
+      stageExecutedCmds: new Set(),
+      stageExecutedWildcards: new Set(),
+      stageFilesRead: new Set(),
+      lastCommandBase: "",
+      lastCommandUsedWildcard: false,
+      // Stealth Telemetry
+      totalErrors: 0,
+      hintsUsed: 0,
+      hintUsedPerStage: {},
+      weakCommands: {}, // { cmd: { errors: number, hints: number } }
+      categoryErrors: { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 },
+      categoryHints: { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 },
+      lastRunId: null
+    },
+    confirmCallback: null
+  };
+
+  /* -------------------- DOM REFERENCES -------------------- */
+  const $ = (id) => document.getElementById(id);
+
+  const views = {
+    menu: $("view-menu"),
+    manual: $("view-manual"),
+    howto: $("view-howto"),
+    settings: $("view-settings"),
+    hof: $("view-hof"),
+    game: $("view-game"),
+    debrief: $("view-debrief")
+  };
+
+  /* -------------------- INITIALIZATION -------------------- */
+  function init() {
+    applySettings();
+    restoreLastAgent();
+    updateCustomStageBadge();
+    bindMenuEvents();
+    bindManualEvents();
+    bindSettingsEvents();
+    bindHofEvents();
+    bindGameplayEvents();
+    bindDebriefEvents();
+    bindModalEvents();
+    bindAdminEvents();
+  }
+
+  function applySettings() {
+    const html = document.documentElement;
+    html.setAttribute("data-theme", appState.settings.theme);
+    html.setAttribute("data-crt", appState.settings.crt ? "on" : "off");
+    html.setAttribute("data-font", appState.settings.font);
+    AudioEngine.enabled = Boolean(appState.settings.sfx);
+
+    // Sync Settings UI buttons
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeChoice === appState.settings.theme);
+    });
+    document.querySelectorAll("[data-font-choice]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.fontChoice === appState.settings.font);
+    });
+
+    const sfxBtn = $("toggle-sfx");
+    sfxBtn.textContent = appState.settings.sfx ? "ON" : "OFF";
+    sfxBtn.classList.toggle("active", appState.settings.sfx);
+    sfxBtn.setAttribute("aria-pressed", String(appState.settings.sfx));
+
+    const crtBtn = $("toggle-crt");
+    crtBtn.textContent = appState.settings.crt ? "ON" : "OFF";
+    crtBtn.classList.toggle("active", appState.settings.crt);
+    crtBtn.setAttribute("aria-pressed", String(appState.settings.crt));
+
+    const quickSfx = $("btn-quick-sfx");
+    if (quickSfx) {
+      quickSfx.textContent = appState.settings.sfx ? "SFX: ON" : "SFX: OFF";
+    }
+  }
+
+  function saveSettings() {
+    saveJSON(STORAGE_KEYS.SETTINGS, appState.settings);
+    applySettings();
+  }
+
+  function restoreLastAgent() {
+    const last = loadJSON(STORAGE_KEYS.LAST_AGENT, null);
+    if (last) {
+      if (last.callsign) $("input-callsign").value = last.callsign;
+      if (last.division) $("input-division").value = last.division;
+    }
+  }
+
+  function getActiveCampaignStages() {
+    const rawCustom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const compiledCustom = rawCustom.map((item) => StagesAPI.compileCustomStage(item));
+    return [...StagesAPI.BUILTIN_STAGES, ...compiledCustom];
+  }
+
+  function updateCustomStageBadge() {
+    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const el = $("custom-stage-indicator");
+    if (custom.length > 0) {
+      el.textContent = "ACTIVE LAYERS: " + (StagesAPI.BUILTIN_STAGES.length + custom.length) + " (+" + custom.length + " CUSTOM)";
+    } else {
+      el.textContent = "ACTIVE LAYERS: " + StagesAPI.BUILTIN_STAGES.length;
+    }
+  }
+
+  /* -------------------- SPA NAVIGATION -------------------- */
+  function showView(name) {
+    Object.keys(views).forEach((key) => {
+      const el = views[key];
+      if (key === name) {
+        el.classList.remove("hidden");
+        el.classList.add("view-active");
+      } else {
+        el.classList.add("hidden");
+        el.classList.remove("view-active");
+      }
+    });
+  }
+
+  /* -------------------- 1. MAIN MENU EVENTS -------------------- */
+  function bindMenuEvents() {
+    $("btn-play").addEventListener("click", () => {
+      const callsign = $("input-callsign").value.trim();
+      const division = $("input-division").value.trim();
+      const errEl = $("menu-auth-error");
+
+      if (!callsign || !division) {
+        errEl.classList.remove("hidden");
+        triggerGlitch();
+        AudioEngine.playErrorBuzzer();
+        return;
+      }
+
+      errEl.classList.add("hidden");
+      appState.game.callsign = callsign;
+      appState.game.division = division;
+      saveJSON(STORAGE_KEYS.LAST_AGENT, { callsign, division });
+      AudioEngine.playBeepSuccess();
+      openFieldManual("briefing");
+    });
+
+    $("btn-manual").addEventListener("click", () => {
+      AudioEngine.playRadioChirp();
+      openFieldManual("browse");
+    });
+
+    $("btn-howto").addEventListener("click", () => {
+      AudioEngine.playRadioChirp();
+      showView("howto");
+    });
+
+    $("btn-settings").addEventListener("click", () => {
+      AudioEngine.playRadioChirp();
+      showView("settings");
+    });
+
+    $("btn-hof").addEventListener("click", () => {
+      AudioEngine.playRadioChirp();
+      renderHallOfFame();
+      showView("hof");
+    });
+
+    $("btn-howto-back").addEventListener("click", () => showView("menu"));
+    $("btn-settings-back").addEventListener("click", () => showView("menu"));
+    $("btn-hof-back").addEventListener("click", () => showView("menu"));
+  }
+
+  /* -------------------- 2. FIELD MANUAL -------------------- */
+  function openFieldManual(mode) {
+    appState.manualMode = mode;
+    const ctaWrap = $("manual-briefing-cta");
+    const subtitle = $("manual-subtitle");
+    if (mode === "briefing") {
+      ctaWrap.classList.remove("hidden");
+      subtitle.textContent =
+        "BRIEFING WAJIB AGEN (" +
+        appState.game.callsign +
+        "): Pelajari protokol survival di bawah ini, lalu tekan ENTER SERVER ROOM.";
+    } else {
+      ctaWrap.classList.add("hidden");
+      subtitle.textContent =
+        "Buku saku teknisi untuk bertahan hidup di ruang server 1998. Klik kartu untuk simulasi perintah.";
+    }
+    renderManualCards();
+    renderManualInspector(appState.selectedManualCmd);
+    showView("manual");
+  }
+
+  function bindManualEvents() {
+    $("btn-manual-back").addEventListener("click", () => showView("menu"));
+
+    $("btn-enter-server").addEventListener("click", () => {
+      AudioEngine.playBeepSuccess();
+      startNewMission();
+    });
+
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".filter-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        appState.manualFilter = tab.dataset.filter;
+        renderManualCards();
+      });
+    });
+  }
+
+  function renderManualCards() {
+    const grid = $("manual-cards-grid");
+    const filtered = FIELD_MANUAL_CARDS.filter(
+      (c) => appState.manualFilter === "ALL" || c.category === appState.manualFilter
+    );
+
+    grid.innerHTML = "";
+    filtered.forEach((card) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cmd-card" + (card.cmd === appState.selectedManualCmd ? " selected" : "");
+      btn.innerHTML =
+        '<div class="cmd-card-title"><span>' +
+        escapeHtml(card.title) +
+        '</span><span class="cmd-card-cat">' +
+        escapeHtml(card.category) +
+        '</span></div><p class="cmd-card-desc">' +
+        escapeHtml(card.shortDesc) +
+        "</p>";
+      btn.addEventListener("click", () => {
+        AudioEngine.playKeyClick();
+        appState.selectedManualCmd = card.cmd;
+        renderManualCards();
+        renderManualInspector(card.cmd);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderManualInspector(cmdKey) {
+    const card = FIELD_MANUAL_CARDS.find((c) => c.cmd === cmdKey) || FIELD_MANUAL_CARDS[0];
+    $("inspector-cat-badge").textContent = card.category;
+    $("inspector-content").innerHTML =
+      '<h3 style="margin:0 0 6px;color:var(--accent)">' +
+      escapeHtml(card.title) +
+      "</h3>" +
+      '<p style="margin:0 0 10px">' +
+      escapeHtml(card.survivalNote) +
+      "</p>" +
+      '<div style="font-size:0.86em;margin-bottom:8px"><strong>SINTAKS:</strong> <code>' +
+      escapeHtml(card.syntax) +
+      "</code></div>" +
+      '<div class="sim-terminal-preview"><div>&gt; ' +
+      escapeHtml(card.exampleCmd) +
+      "</div><div style='margin-top:6px;opacity:0.9'>" +
+      escapeHtml(card.exampleOutput) +
+      "</div></div>";
+  }
+
+  /* -------------------- 3. SETTINGS -------------------- */
+  function bindSettingsEvents() {
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.settings.theme = btn.dataset.themeChoice;
+        saveSettings();
+        AudioEngine.playKeyClick();
+      });
+    });
+
+    document.querySelectorAll("[data-font-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.settings.font = btn.dataset.fontChoice;
+        saveSettings();
+        AudioEngine.playKeyClick();
+      });
+    });
+
+    $("toggle-sfx").addEventListener("click", () => {
+      appState.settings.sfx = !appState.settings.sfx;
+      saveSettings();
+      if (appState.settings.sfx) AudioEngine.playBeepSuccess();
+    });
+
+    $("toggle-crt").addEventListener("click", () => {
+      appState.settings.crt = !appState.settings.crt;
+      saveSettings();
+      AudioEngine.playKeyClick();
+    });
+
+    $("btn-reset-data").addEventListener("click", () => {
+      openConfirmModal(
+        "Seluruh data Hall of Fame, stage kustom, dan rekaman lokal akan dihapus permanen. Lanjutkan?",
+        () => {
+          localStorage.removeItem(STORAGE_KEYS.HOF);
+          localStorage.removeItem(STORAGE_KEYS.REPORTS);
+          localStorage.removeItem(STORAGE_KEYS.CUSTOM_STAGES);
+          localStorage.removeItem(STORAGE_KEYS.LAST_AGENT);
+          appState.settings = Object.assign({}, DEFAULT_SETTINGS);
+          saveSettings();
+          updateCustomStageBadge();
+          AudioEngine.playBeepSuccess();
+        }
+      );
+    });
+  }
+
+  /* -------------------- 4. HALL OF FAME -------------------- */
+  function bindHofEvents() {
+    $("hof-filter-division").addEventListener("change", renderHallOfFame);
+  }
+
+  function renderHallOfFame() {
+    const records = loadJSON(STORAGE_KEYS.HOF, []);
+    const select = $("hof-filter-division");
+    const currentFilter = select.value || "ALL";
+
+    // Rebuild division options
+    const divisions = Array.from(new Set(records.map((r) => r.division))).sort();
+    select.innerHTML = '<option value="ALL">SEMUA DIVISION / SECTOR</option>';
+    divisions.forEach((div) => {
+      const opt = document.createElement("option");
+      opt.value = div;
+      opt.textContent = div;
+      if (div === currentFilter) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    const filtered = records
+      .filter((r) => select.value === "ALL" || r.division === select.value)
+      .sort((a, b) => {
+        if (b.integrity !== a.integrity) return b.integrity - a.integrity;
+        return a.timeSec - b.timeSec;
+      });
+
+    const tbody = $("hof-tbody");
+    const emptyEl = $("hof-empty");
+    tbody.innerHTML = "";
+
+    if (filtered.length === 0) {
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+
+    emptyEl.classList.add("hidden");
+    filtered.forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      if (row.id && row.id === appState.game.lastRunId) {
+        tr.className = "highlight-row";
+      }
+      tr.innerHTML =
+        "<td>" +
+        (idx + 1) +
+        "</td><td><strong>" +
+        escapeHtml(row.callsign) +
+        "</strong></td><td>" +
+        escapeHtml(row.division) +
+        '</td><td><span class="rank-pill rank-' +
+        escapeHtml(row.rank) +
+        '">' +
+        escapeHtml(row.rank) +
+        "</span></td><td>" +
+        row.integrity +
+        "%</td><td>" +
+        formatTime(row.timeSec) +
+        "</td><td>" +
+        escapeHtml(formatDateShort(row.dateIso)) +
+        "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* -------------------- 5. GAMEPLAY MISSION ENGINE -------------------- */
+  function startNewMission() {
+    const g = appState.game;
+    g.active = true;
+    g.paused = false;
+    g.transitioning = false;
+    g.stages = getActiveCampaignStages();
+    g.stageIndex = 0;
+    g.integrity = 100;
+    g.elapsedSec = 0;
+    g.commandHistory = [];
+    g.historyCursor = -1;
+    g.totalErrors = 0;
+    g.hintsUsed = 0;
+    g.hintUsedPerStage = {};
+    g.weakCommands = {};
+    g.categoryErrors = { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 };
+    g.categoryHints = { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 };
+    g.lastRunId = null;
+
+    $("hud-agent-info").textContent = g.callsign.toUpperCase() + " // " + g.division.toUpperCase();
+    $("terminal-output").innerHTML = "";
+
+    pushTermLine("BIOS_CHK OK // FAC-1998-SRV09 EMERGENCY SHELL INITIALIZED.", "sys-info");
+    pushTermLine(
+      "AGENT: " + g.callsign + " | SECTOR: " + g.division + " | Ketik 'help' jika butuh daftar perintah dasar.",
+      "sys-info"
+    );
+    pushTermLine("--------------------------------------------------------------------", "sys-info");
+
+    loadStage(0);
+    showView("game");
+    startTimer();
+    focusTerminalInput();
+  }
+
+  function loadStage(index) {
+    const g = appState.game;
+    const stage = g.stages[index];
+    if (!stage) return;
+
+    g.stageIndex = index;
+    g.fs = deepClone(stage.initialFS);
+    g.cwd = stage.startPath || "C:\\";
+    g.stageExecutedCmds = new Set();
+    g.stageExecutedWildcards = new Set();
+    g.stageFilesRead = new Set();
+    g.lastCommandBase = "";
+    g.lastCommandUsedWildcard = false;
+
+    $("stage-badge").textContent =
+      "LAYER " + String(index + 1).padStart(2, "0") + " / " + String(g.stages.length).padStart(2, "0");
+    $("stage-category-chip").textContent = (stage.kategori || "OPS").toUpperCase();
+    $("stage-title").textContent = stage.judul.toUpperCase();
+    $("stage-objective").textContent = stage.objektif;
+
+    // Reset Hint box
+    $("intel-box").classList.add("hidden");
+    $("intel-text").textContent = "";
+
+    renderNeonLamps();
+    updateIntegrityUI();
+    updatePromptUI();
+    renderChecklist();
+    playTypewriterNarrative(stage.narasi);
+    AudioEngine.playRadioChirp();
+  }
+
+  function renderNeonLamps() {
+    const bar = $("neon-lamps-bar");
+    const g = appState.game;
+    bar.innerHTML = "";
+    g.stages.forEach((_, idx) => {
+      const lamp = document.createElement("div");
+      lamp.className = "stage-lamp";
+      if (idx < g.stageIndex) lamp.classList.add("done");
+      else if (idx === g.stageIndex) lamp.classList.add("active");
+      lamp.textContent = String(idx + 1).padStart(2, "0");
+      lamp.title = "Layer " + (idx + 1) + ": " + g.stages[idx].judul;
+      bar.appendChild(lamp);
+    });
+  }
+
+  function playTypewriterNarrative(text) {
+    const g = appState.game;
+    if (g.typewriterHandle) {
+      clearInterval(g.typewriterHandle);
+      g.typewriterHandle = null;
+    }
+    g.fullNarrative = text;
+    const target = $("radio-narrative");
+    target.textContent = "";
+    let i = 0;
+    g.typewriterHandle = setInterval(() => {
+      if (g.paused) return;
+      if (i < text.length) {
+        target.textContent += text.charAt(i);
+        i++;
+      } else {
+        clearInterval(g.typewriterHandle);
+        g.typewriterHandle = null;
+      }
+    }, 18);
+  }
+
+  function skipTypewriter() {
+    const g = appState.game;
+    if (g.typewriterHandle) {
+      clearInterval(g.typewriterHandle);
+      g.typewriterHandle = null;
+    }
+    $("radio-narrative").textContent = g.fullNarrative;
+  }
+
+  function startTimer() {
+    stopTimer();
+    $("mission-timer").textContent = formatTime(appState.game.elapsedSec);
+    appState.game.timerHandle = setInterval(() => {
+      if (!appState.game.active || appState.game.paused) return;
+      appState.game.elapsedSec++;
+      $("mission-timer").textContent = formatTime(appState.game.elapsedSec);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (appState.game.timerHandle) {
+      clearInterval(appState.game.timerHandle);
+      appState.game.timerHandle = null;
+    }
+  }
+
+  function updatePromptUI() {
+    $("terminal-prompt").textContent = appState.game.cwd + ">";
+  }
+
+  function updateIntegrityUI() {
+    const val = Math.max(0, Math.min(100, appState.game.integrity));
+    $("integrity-value").textContent = val + "%";
+    const bar = $("integrity-bar");
+    bar.style.width = val + "%";
+    bar.classList.remove("warn", "critical");
+
+    const alertEl = $("security-alert-level");
+    alertEl.className = "";
+    if (val >= 85) {
+      alertEl.textContent = "NOMINAL";
+      alertEl.classList.add("alert-nominal");
+    } else if (val >= 60) {
+      alertEl.textContent = "ELEVATED";
+      alertEl.classList.add("alert-elevated");
+      bar.classList.add("warn");
+    } else if (val >= 30) {
+      alertEl.textContent = "HIGH";
+      alertEl.classList.add("alert-high");
+      bar.classList.add("warn");
+    } else {
+      alertEl.textContent = "CRITICAL";
+      alertEl.classList.add("alert-critical");
+      bar.classList.add("critical");
+    }
+  }
+
+  function buildStageContext() {
+    const g = appState.game;
+    return {
+      fs: g.fs,
+      cwd: g.cwd,
+      lastCommandBase: g.lastCommandBase,
+      lastCommandUsedWildcard: g.lastCommandUsedWildcard,
+      hasExecuted: (cmd) => g.stageExecutedCmds.has(cmd.toLowerCase()),
+      hasExecutedWildcard: (cmd) => g.stageExecutedWildcards.has(cmd.toLowerCase()),
+      hasReadFile: (absPath) => g.stageFilesRead.has(absPath.toUpperCase()),
+      pushOutput: (text, cls) => pushTermLine(text, cls)
+    };
+  }
+
+  function renderChecklist() {
+    const g = appState.game;
+    const stage = g.stages[g.stageIndex];
+    if (!stage) return;
+    const ctx = buildStageContext();
+    const items =
+      typeof stage.getChecklist === "function"
+        ? stage.getChecklist(ctx)
+        : [{ label: stage.objektif, done: Boolean(stage.validate(ctx)) }];
+
+    const list = $("stage-checklist");
+    list.innerHTML = "";
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = item.done ? "done" : "";
+      li.innerHTML =
+        "<span>" + (item.done ? "[✓]" : "[ ]") + "</span><span>" + escapeHtml(item.label) + "</span>";
+      list.appendChild(li);
+    });
+  }
+
+  function bindGameplayEvents() {
+    const input = $("terminal-input");
+
+    $("terminal-output").addEventListener("click", focusTerminalInput);
+
+    $("btn-skip-typewriter").addEventListener("click", skipTypewriter);
+
+    $("btn-quick-sfx").addEventListener("click", () => {
+      appState.settings.sfx = !appState.settings.sfx;
+      saveSettings();
+      if (appState.settings.sfx) AudioEngine.playKeyClick();
+    });
+
+    $("btn-request-intel").addEventListener("click", () => {
+      const g = appState.game;
+      const stage = g.stages[g.stageIndex];
+      if (!stage) return;
+
+      $("intel-box").classList.remove("hidden");
+      $("intel-text").textContent = stage.hint;
+      AudioEngine.playRadioChirp();
+
+      if (!g.hintUsedPerStage[stage.id]) {
+        g.hintUsedPerStage[stage.id] = true;
+        g.hintsUsed++;
+        const cat = normalizeCategory(stage.kategori);
+        g.categoryHints[cat] = (g.categoryHints[cat] || 0) + 1;
+
+        const targetKey = (stage.expectedCommands && stage.expectedCommands[0]) || stage.judul;
+        recordWeakCommand(targetKey, 0, 1);
+
+        // Deduct minor signal integrity without exam-like wording
+        g.integrity = Math.max(0, g.integrity - 5);
+        updateIntegrityUI();
+        pushTermLine(
+          "[RADIO INTEL] Saluran dekripsi dibuka. Gangguan sinyal mengurangi integritas sistem.",
+          "sys-warn"
+        );
+      }
+      focusTerminalInput();
+    });
+
+    $("btn-pause").addEventListener("click", () => pauseGame(true));
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        navigateHistory(-1);
+        return;
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        navigateHistory(1);
+        return;
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        autocompleteTerminalInput();
+        return;
+      }
+      if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") {
+        AudioEngine.playKeyClick();
+      }
+    });
+
+    $("terminal-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!appState.game.active || appState.game.paused || appState.game.transitioning) return;
+      const raw = input.value;
+      input.value = "";
+      executeTerminalInput(raw);
+    });
+  }
+
+  function focusTerminalInput() {
+    if (appState.game.active && !appState.game.paused) {
+      $("terminal-input").focus();
+    }
+  }
+
+  function navigateHistory(delta) {
+    const g = appState.game;
+    if (g.commandHistory.length === 0) return;
+    if (g.historyCursor === -1) {
+      g.historyCursor = g.commandHistory.length;
+    }
+    g.historyCursor = Math.max(0, Math.min(g.commandHistory.length, g.historyCursor + delta));
+    const input = $("terminal-input");
+    if (g.historyCursor === g.commandHistory.length) {
+      input.value = "";
+    } else {
+      input.value = g.commandHistory[g.historyCursor];
+    }
+  }
+
+  function autocompleteTerminalInput() {
+    const input = $("terminal-input");
+    const val = input.value;
+    const parts = val.split(/\s+/);
+    if (parts.length < 2) return;
+    const prefix = parts[parts.length - 1].toLowerCase();
+    const dirNode = StagesAPI.getNode(appState.game.fs, appState.game.cwd);
+    if (!dirNode || dirNode.type !== "dir") return;
+
+    const candidates = Object.keys(dirNode.children).filter((name) => {
+      const child = dirNode.children[name];
+      if (child && child.hidden) return false;
+      return name.toLowerCase().startsWith(prefix);
+    });
+
+    if (candidates.length === 1) {
+      parts[parts.length - 1] = candidates[0];
+      input.value = parts.join(" ");
+    } else if (candidates.length > 1) {
+      pushTermLine("Saran: " + candidates.join("   "), "sys-info");
+    }
+  }
+
+  function pushTermLine(text, className) {
+    const out = $("terminal-output");
+    const div = document.createElement("div");
+    div.className = "term-line" + (className ? " " + className : "");
+    div.textContent = text;
+    out.appendChild(div);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function triggerGlitch() {
+    document.body.classList.remove("glitch-active");
+    void document.body.offsetWidth;
+    document.body.classList.add("glitch-active");
+    setTimeout(() => document.body.classList.remove("glitch-active"), 380);
+  }
+
+  /* -------------------- DOS COMMAND PARSER & VFS ENGINE -------------------- */
+  function executeTerminalInput(rawInput) {
+    const g = appState.game;
+    const trimmed = rawInput.trim();
+    pushTermLine(g.cwd + ">" + rawInput, "cmd-echo");
+
+    if (!trimmed) return;
+
+    // Push to command history
+    if (g.commandHistory[g.commandHistory.length - 1] !== trimmed) {
+      g.commandHistory.push(trimmed);
+    }
+    g.historyCursor = -1;
+
+    // Secret Admin Commands (never penalized, never logged as student errors)
+    const lowerTrim = trimmed.toLowerCase();
+    if (lowerTrim === "admin --addstage") {
+      openStageBuilderModal();
+      return;
+    }
+    if (lowerTrim === "admin --report") {
+      openTeacherReportModal();
+      return;
+    }
+
+    const result = processDosCommand(trimmed);
+
+    if (!result.ok) {
+      handleCommandError(result.errorCmd, result.message);
+    } else {
+      updatePromptUI();
+      const stage = g.stages[g.stageIndex];
+      const ctx = buildStageContext();
+
+      if (stage && typeof stage.onAfterCommand === "function") {
+        stage.onAfterCommand(ctx);
+      }
+
+      renderChecklist();
+
+      if (stage && stage.validate(ctx)) {
+        handleStageCleared();
+      }
+    }
+  }
+
+  function handleCommandError(cmdName, message) {
+    const g = appState.game;
+    const stage = g.stages[g.stageIndex];
+
+    pushTermLine(message, "sys-error");
+    triggerGlitch();
+    AudioEngine.playErrorBuzzer();
+
+    g.integrity = Math.max(0, g.integrity - 4);
+    g.totalErrors++;
+
+    const cat = normalizeCategory(stage ? stage.kategori : "Navigasi");
+    g.categoryErrors[cat] = (g.categoryErrors[cat] || 0) + 1;
+
+    // Map error to meaningful command for teacher report
+    let trackedCmd = cmdName || "syntax";
+    const knownDos = ["dir", "cd", "cd..", "md", "copy", "ren", "del", "type", "cls", "move", "rd", "attrib", "tree", "echo"];
+    if (!knownDos.includes(trackedCmd) && stage && stage.expectedCommands && stage.expectedCommands.length > 0) {
+      trackedCmd = stage.expectedCommands.join("/");
+    }
+    recordWeakCommand(trackedCmd, 1, 0);
+
+    updateIntegrityUI();
+    if (g.integrity === 0) {
+      pushTermLine(
+        "[ALERT: CRITICAL BREACH] Integritas terminal mencapai 0%! Selesaikan protokol dengan hati-hati.",
+        "sys-warn"
+      );
+    }
+  }
+
+  function recordWeakCommand(cmdKey, errDelta, hintDelta) {
+    const key = String(cmdKey).toLowerCase();
+    if (!appState.game.weakCommands[key]) {
+      appState.game.weakCommands[key] = { errors: 0, hints: 0 };
+    }
+    appState.game.weakCommands[key].errors += errDelta;
+    appState.game.weakCommands[key].hints += hintDelta;
+  }
+
+  function handleStageCleared() {
+    const g = appState.game;
+    g.transitioning = true;
+    AudioEngine.playBeepSuccess();
+
+    const isLast = g.stageIndex >= g.stages.length - 1;
+    if (!isLast) {
+      pushTermLine(
+        "[ACCESS GRANTED] Layer " + String(g.stageIndex + 1).padStart(2, "0") + " ditembus! Menghubungkan ke layer berikutnya...",
+        "sys-success"
+      );
+      setTimeout(() => {
+        if (!g.active) return;
+        g.transitioning = false;
+        loadStage(g.stageIndex + 1);
+        focusTerminalInput();
+      }, 950);
+    } else {
+      pushTermLine(
+        "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Mengaktifkan hidrolik pintu baja...",
+        "sys-success"
+      );
+      completeMission();
+    }
+  }
+
+  function completeMission() {
+    const g = appState.game;
+    g.active = false;
+    stopTimer();
+    if (g.typewriterHandle) {
+      clearInterval(g.typewriterHandle);
+      g.typewriterHandle = null;
+    }
+
+    const finalScore = Math.max(0, Math.min(100, g.integrity));
+    const rank = computeRank(finalScore);
+    const runId = "run_" + Date.now();
+    g.lastRunId = runId;
+
+    const categoryStats = computeCategoryStats();
+
+    // Save to Hall of Fame
+    const hof = loadJSON(STORAGE_KEYS.HOF, []);
+    hof.push({
+      id: runId,
+      callsign: g.callsign,
+      division: g.division,
+      rank: rank,
+      integrity: finalScore,
+      timeSec: g.elapsedSec,
+      dateIso: new Date().toISOString()
+    });
+    saveJSON(STORAGE_KEYS.HOF, hof);
+
+    // Save to Hidden Teacher Assessment Log
+    const reports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    reports.push({
+      id: runId,
+      callsign: g.callsign,
+      division: g.division,
+      score: finalScore,
+      rank: rank,
+      timeSec: g.elapsedSec,
+      totalErrors: g.totalErrors,
+      hintsUsed: g.hintsUsed,
+      weakCommands: deepClone(g.weakCommands),
+      categoryStats: categoryStats,
+      dateIso: new Date().toISOString()
+    });
+    saveJSON(STORAGE_KEYS.REPORTS, reports);
+
+    // Trigger steel blast door opening animation + sound
+    const doorOverlay = $("blast-door-overlay");
+    doorOverlay.classList.remove("hidden", "opening");
+    AudioEngine.playBlastDoorOpen();
+
+    setTimeout(() => {
+      doorOverlay.classList.add("opening");
+    }, 180);
+
+    setTimeout(() => {
+      doorOverlay.classList.add("hidden");
+      doorOverlay.classList.remove("opening");
+      renderDebriefing(finalScore, rank, categoryStats);
+      showView("debrief");
+    }, 2150);
+  }
+
+  function computeRank(score) {
+    if (score >= 90) return "S";
+    if (score >= 75) return "A";
+    if (score >= 60) return "B";
+    return "C";
+  }
+
+  function computeCategoryStats() {
+    const g = appState.game;
+    const calc = (cat) => {
+      const errs = g.categoryErrors[cat] || 0;
+      const hints = g.categoryHints[cat] || 0;
+      return Math.max(0, Math.min(100, 100 - errs * 8 - hints * 10));
+    };
+    return {
+      navigasi: calc("Navigasi"),
+      inspeksi: calc("Inspeksi"),
+      manajemen: calc("Manajemen File")
+    };
+  }
+
+  function normalizeCategory(cat) {
+    const c = String(cat || "").toLowerCase();
+    if (c.includes("inspek")) return "Inspeksi";
+    if (c.includes("manajemen") || c.includes("file")) return "Manajemen File";
+    return "Navigasi";
+  }
+
+  /* -------------------- VFS PATH & COMMAND EXECUTION -------------------- */
+  function tokenizeArgs(str) {
+    const tokens = [];
+    let current = "";
+    let quote = null;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) {
+        if (ch === quote) quote = null;
+        else current += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (/\s/.test(ch)) {
+        if (current.length > 0) {
+          tokens.push(current);
+          current = "";
+        }
+      } else {
+        current += ch;
+      }
+    }
+    if (current.length > 0) tokens.push(current);
+    return tokens;
+  }
+
+  function resolvePath(rawInput) {
+    const g = appState.game;
+    const fs = g.fs;
+    let input = String(rawInput || "").trim().replace(/\//g, "\\");
+    if (!input) return g.cwd;
+
+    let drive = g.cwd.slice(0, 2).toUpperCase();
+    let baseParts = StagesAPI.splitPath(g.cwd).slice(1);
+
+    if (/^[a-zA-Z]:/.test(input)) {
+      drive = input.slice(0, 2).toUpperCase();
+      input = input.slice(2);
+      if (input.startsWith("\\") || input === "") {
+        baseParts = [];
+      }
+    } else if (input.startsWith("\\")) {
+      baseParts = [];
+    }
+
+    const segs = input.split("\\").filter(Boolean);
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i];
+      if (seg === ".") continue;
+      if (seg === "..") {
+        if (baseParts.length > 0) baseParts.pop();
+      } else {
+        baseParts.push(seg);
+      }
+    }
+
+    // Match canonical casing from FS if path segments exist
+    const driveKeys = Object.keys(fs);
+    let canonicalDrive = null;
+    for (let i = 0; i < driveKeys.length; i++) {
+      if (driveKeys[i].toUpperCase() === drive) {
+        canonicalDrive = driveKeys[i];
+        break;
+      }
+    }
+    if (!canonicalDrive) return drive + "\\" + baseParts.join("\\");
+
+    let node = fs[canonicalDrive];
+    const resolvedParts = [];
+    for (let i = 0; i < baseParts.length; i++) {
+      if (node && node.type === "dir") {
+        const match = StagesAPI.findChildKey(node, baseParts[i]);
+        if (match) {
+          resolvedParts.push(match);
+          node = node.children[match];
+        } else {
+          resolvedParts.push(baseParts[i]);
+          node = null;
+        }
+      } else {
+        resolvedParts.push(baseParts[i]);
+      }
+    }
+
+    return resolvedParts.length === 0
+      ? canonicalDrive + "\\"
+      : canonicalDrive + "\\" + resolvedParts.join("\\");
+  }
+
+  function resolveParentAndName(rawTarget) {
+    const abs = resolvePath(rawTarget);
+    const parts = StagesAPI.splitPath(abs);
+    if (parts.length < 2) {
+      return { parentPath: abs, name: "" };
+    }
+    const name = parts[parts.length - 1];
+    const parentPath = parts.length === 2 ? parts[0] + "\\" : parts.slice(0, -1).join("\\");
+    return { parentPath, name, absPath: abs };
+  }
+
+  function processDosCommand(trimmed) {
+    const g = appState.game;
+    const fs = g.fs;
+
+    // 1. Handle ECHO with output redirection (e.g. "echo OPEN > sos.txt" or "echo OPEN>sos.txt")
+    const echoMatch = trimmed.match(/^echo\b([\s\S]*?)>\s*(.+)$/i);
+    if (echoMatch) {
+      const rawText = echoMatch[1].trim().replace(/^["']|["']$/g, "");
+      const destRaw = echoMatch[2].trim().replace(/^["']|["']$/g, "");
+      if (!destRaw) {
+        return { ok: false, errorCmd: "echo", message: "The syntax of the command is incorrect." };
+      }
+      const { parentPath, name } = resolveParentAndName(destRaw);
+      const parentNode = StagesAPI.getNode(fs, parentPath);
+      if (!parentNode || parentNode.type !== "dir" || !name) {
+        return { ok: false, errorCmd: "echo", message: "The system cannot find the path specified." };
+      }
+      const existingKey = StagesAPI.findChildKey(parentNode, name) || name;
+      parentNode.children[existingKey] = {
+        type: "file",
+        hidden: false,
+        content: rawText
+      };
+      g.stageExecutedCmds.add("echo");
+      g.lastCommandBase = "echo";
+      g.lastCommandUsedWildcard = false;
+      pushTermLine("Stream ditulis ke " + existingKey + " [" + rawText + "].", "sys-info");
+      return { ok: true };
+    }
+
+    // 2. Direct drive switch (e.g., "D:" or "C:")
+    if (/^[a-zA-Z]:$/.test(trimmed)) {
+      const targetDrive = trimmed.toUpperCase() + "\\";
+      if (!StagesAPI.isDir(fs, targetDrive)) {
+        return { ok: false, errorCmd: "cd", message: "The system cannot find the drive specified." };
+      }
+      g.cwd = targetDrive;
+      g.lastCommandBase = "cd";
+      g.lastCommandUsedWildcard = false;
+      return { ok: true };
+    }
+
+    // 3. Handle compact CD syntax ("cd..", "cd\", "cd/")
+    const tokens = tokenizeArgs(trimmed);
+    let rawCmd = tokens[0].toLowerCase();
+    let args = tokens.slice(1);
+
+    if (rawCmd === "cd..") {
+      rawCmd = "cd";
+      args = [".."];
+    } else if (rawCmd === "cd\\" || rawCmd === "cd/") {
+      rawCmd = "cd";
+      args = ["\\"];
+    }
+
+    // Normalize MS-DOS official aliases
+    const aliasMap = {
+      chdir: "cd",
+      mkdir: "md",
+      rmdir: "rd",
+      rename: "ren",
+      erase: "del"
+    };
+    const cmd = aliasMap[rawCmd] || rawCmd;
+    g.lastCommandBase = cmd;
+    g.lastCommandUsedWildcard = args.some((a) => a.includes("*") || a.includes("?"));
+
+    switch (cmd) {
+      case "help": {
+        pushTermLine("PERINTAH DARURAT MS-DOS 6.22:", "sys-info");
+        pushTermLine("  DIR [/a]  CD [dir]  CD..     TREE      TYPE <file>", "sys-info");
+        pushTermLine("  MD <dir>  RD <dir>  COPY     MOVE      REN", "sys-info");
+        pushTermLine("  DEL       ATTRIB    CLS      ECHO      VER", "sys-info");
+        return { ok: true };
+      }
+
+      case "ver": {
+        pushTermLine("MS-DOS Version 6.22 [FACILITY_09 LOCKDOWN KERNEL]", "sys-info");
+        return { ok: true };
+      }
+
+      case "whoami": {
+        pushTermLine("AGENT: " + g.callsign + " // SECTOR: " + g.division, "sys-info");
+        return { ok: true };
+      }
+
+      case "cls": {
+        $("terminal-output").innerHTML = "";
+        g.stageExecutedCmds.add("cls");
+        return { ok: true };
+      }
+
+      case "dir": {
+        let showHidden = false;
+        let pathArg = "";
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i].toLowerCase();
+          if (a === "/a" || a === "/ah") showHidden = true;
+          else pathArg = args[i];
+        }
+        const targetPath = pathArg ? resolvePath(pathArg) : g.cwd;
+        const dirNode = StagesAPI.getNode(fs, targetPath);
+        if (!dirNode || dirNode.type !== "dir") {
+          return { ok: false, errorCmd: "dir", message: "File Not Found / Path invalid." };
+        }
+
+        pushTermLine(" Volume in drive " + targetPath.slice(0, 2) + " is SERVER_1998", "sys-info");
+        pushTermLine(" Directory of " + targetPath, "sys-info");
+        pushTermLine("");
+
+        const entries = Object.keys(dirNode.children);
+        let fileCount = 0;
+        let dirCount = 0;
+        entries.forEach((name) => {
+          const item = dirNode.children[name];
+          if (item.hidden && !showHidden) return;
+          if (item.type === "dir") {
+            dirCount++;
+            pushTermLine("<DIR>          " + name, "sys-info");
+          } else {
+            fileCount++;
+            const size = String((item.content || "").length + 128).padStart(10, " ");
+            const tag = item.hidden ? " [H]" : item.system ? " [S]" : "";
+            pushTermLine(size + " bytes  " + name + tag, "sys-info");
+          }
+        });
+        pushTermLine("       " + fileCount + " file(s)    " + dirCount + " dir(s)", "sys-info");
+        g.stageExecutedCmds.add("dir");
+        return { ok: true };
+      }
+
+      case "cd": {
+        if (args.length === 0) {
+          pushTermLine(g.cwd, "sys-info");
+          return { ok: true };
+        }
+        const target = resolvePath(args.join(" "));
+        const node = StagesAPI.getNode(fs, target);
+        if (!node || node.type !== "dir") {
+          return { ok: false, errorCmd: "cd", message: "The system cannot find the path specified." };
+        }
+        g.cwd = target;
+        g.stageExecutedCmds.add("cd");
+        if (args[0] === "..") g.stageExecutedCmds.add("cd..");
+        return { ok: true };
+      }
+
+      case "md": {
+        if (args.length === 0) {
+          return { ok: false, errorCmd: "md", message: "The syntax of the command is incorrect." };
+        }
+        const { parentPath, name } = resolveParentAndName(args[0]);
+        const parentNode = StagesAPI.getNode(fs, parentPath);
+        if (!parentNode || parentNode.type !== "dir" || !name) {
+          return { ok: false, errorCmd: "md", message: "The system cannot find the path specified." };
+        }
+        if (StagesAPI.findChildKey(parentNode, name)) {
+          return { ok: false, errorCmd: "md", message: "A subdirectory or file " + name + " already exists." };
+        }
+        parentNode.children[name] = { type: "dir", children: {} };
+        g.stageExecutedCmds.add("md");
+        pushTermLine("Direktori '" + name + "' berhasil dibuat.", "sys-info");
+        return { ok: true };
+      }
+
+      case "rd": {
+        if (args.length === 0) {
+          return { ok: false, errorCmd: "rd", message: "The syntax of the command is incorrect." };
+        }
+        const { parentPath, name, absPath } = resolveParentAndName(args[0]);
+        if (!name || absPath.toUpperCase() === g.cwd.toUpperCase()) {
+          return {
+            ok: false,
+            errorCmd: "rd",
+            message: "The process cannot access the file because it is being used by another process."
+          };
+        }
+        const parentNode = StagesAPI.getNode(fs, parentPath);
+        const key = parentNode ? StagesAPI.findChildKey(parentNode, name) : null;
+        if (!key) {
+          return { ok: false, errorCmd: "rd", message: "The system cannot find the file specified." };
+        }
+        const targetNode = parentNode.children[key];
+        if (targetNode.type !== "dir") {
+          return { ok: false, errorCmd: "rd", message: "The directory name is invalid." };
+        }
+        if (Object.keys(targetNode.children).length > 0) {
+          return { ok: false, errorCmd: "rd", message: "The directory is not empty." };
+        }
+        delete parentNode.children[key];
+        g.stageExecutedCmds.add("rd");
+        pushTermLine("Direktori '" + key + "' berhasil dihapus.", "sys-info");
+        return { ok: true };
+      }
+
+      case "type": {
+        if (args.length === 0) {
+          return { ok: false, errorCmd: "type", message: "The syntax of the command is incorrect." };
+        }
+        const targetPath = resolvePath(args[0]);
+        const node = StagesAPI.getNode(fs, targetPath);
+        if (!node || node.type !== "file") {
+          return { ok: false, errorCmd: "type", message: "The system cannot find the file specified." };
+        }
+        if (node.hidden) {
+          return {
+            ok: false,
+            errorCmd: "attrib",
+            message: "Access denied - Berkas memiliki atribut HIDDEN (+H). Buka atribut dengan 'attrib -h' terlebih dahulu."
+          };
+        }
+        pushTermLine(node.content || "(Berkas kosong)", "file-content");
+        g.stageExecutedCmds.add("type");
+        g.stageFilesRead.add(targetPath.toUpperCase());
+        return { ok: true };
+      }
+
+      case "ren": {
+        if (args.length < 2) {
+          return { ok: false, errorCmd: "ren", message: "The syntax of the command is incorrect." };
+        }
+        const { parentPath, name } = resolveParentAndName(args[0]);
+        const newName = args[1];
+        if (newName.includes("\\") || newName.includes("/")) {
+          return { ok: false, errorCmd: "ren", message: "The syntax of the command is incorrect." };
+        }
+        const parentNode = StagesAPI.getNode(fs, parentPath);
+        const oldKey = parentNode ? StagesAPI.findChildKey(parentNode, name) : null;
+        if (!oldKey) {
+          return { ok: false, errorCmd: "ren", message: "The system cannot find the file specified." };
+        }
+        if (StagesAPI.findChildKey(parentNode, newName) && oldKey.toLowerCase() !== newName.toLowerCase()) {
+          return { ok: false, errorCmd: "ren", message: "A duplicate file name exists, or the file cannot be found." };
+        }
+        const nodeData = parentNode.children[oldKey];
+        delete parentNode.children[oldKey];
+        parentNode.children[newName] = nodeData;
+        g.stageExecutedCmds.add("ren");
+        pushTermLine("'" + oldKey + "' berhasil diubah menjadi '" + newName + "'.", "sys-info");
+        return { ok: true };
+      }
+
+      case "copy":
+      case "move": {
+        const isMove = cmd === "move";
+        if (args.length < 2) {
+          return { ok: false, errorCmd: cmd, message: "The syntax of the command is incorrect." };
+        }
+        const srcRaw = args[0];
+        const destRaw = args[1];
+        const { parentPath: srcParentPath, name: srcPattern } = resolveParentAndName(srcRaw);
+        const srcDir = StagesAPI.getNode(fs, srcParentPath);
+        if (!srcDir || srcDir.type !== "dir" || !srcPattern) {
+          return { ok: false, errorCmd: cmd, message: "The system cannot find the path specified." };
+        }
+
+        const matchedNames = Object.keys(srcDir.children).filter((childName) => {
+          const node = srcDir.children[childName];
+          return node && node.type === "file" && StagesAPI.matchWildcard(childName, srcPattern);
+        });
+
+        if (matchedNames.length === 0) {
+          return { ok: false, errorCmd: cmd, message: "The system cannot find the file specified." };
+        }
+
+        const destAbs = resolvePath(destRaw);
+        const destNode = StagesAPI.getNode(fs, destAbs);
+        const hasWildcard = srcPattern.includes("*") || srcPattern.includes("?");
+
+        if (destNode && destNode.type === "dir") {
+          matchedNames.forEach((fname) => {
+            const copyObj = deepClone(srcDir.children[fname]);
+            const existingDestKey = StagesAPI.findChildKey(destNode, fname) || fname;
+            destNode.children[existingDestKey] = copyObj;
+            if (isMove) delete srcDir.children[fname];
+          });
+        } else {
+          if (hasWildcard || matchedNames.length > 1) {
+            return { ok: false, errorCmd: cmd, message: "Cannot copy/move multiple files into a single file target." };
+          }
+          const { parentPath: destParentPath, name: destFileName } = resolveParentAndName(destRaw);
+          const destParent = StagesAPI.getNode(fs, destParentPath);
+          if (!destParent || destParent.type !== "dir" || !destFileName) {
+            return { ok: false, errorCmd: cmd, message: "The system cannot find the path specified." };
+          }
+          const fname = matchedNames[0];
+          const existingDestKey = StagesAPI.findChildKey(destParent, destFileName) || destFileName;
+          destParent.children[existingDestKey] = deepClone(srcDir.children[fname]);
+          if (isMove) delete srcDir.children[fname];
+        }
+
+        g.stageExecutedCmds.add(cmd);
+        if (hasWildcard) g.stageExecutedWildcards.add(cmd);
+        pushTermLine(
+          "        " + matchedNames.length + " file(s) " + (isMove ? "moved." : "copied."),
+          "sys-info"
+        );
+        return { ok: true };
+      }
+
+      case "del": {
+        if (args.length === 0) {
+          return { ok: false, errorCmd: "del", message: "The syntax of the command is incorrect." };
+        }
+        const { parentPath, name: pattern } = resolveParentAndName(args[0]);
+        const parentNode = StagesAPI.getNode(fs, parentPath);
+        if (!parentNode || parentNode.type !== "dir" || !pattern) {
+          return { ok: false, errorCmd: "del", message: "The system cannot find the path specified." };
+        }
+
+        const hasWildcard = pattern.includes("*") || pattern.includes("?");
+        const matchingKeys = Object.keys(parentNode.children).filter((childName) => {
+          const child = parentNode.children[childName];
+          return child && child.type === "file" && StagesAPI.matchWildcard(childName, pattern);
+        });
+
+        if (matchingKeys.length === 0) {
+          return { ok: false, errorCmd: "del", message: "Could Not Find " + args[0] };
+        }
+
+        let deletedCount = 0;
+        let blockedProtected = 0;
+        matchingKeys.forEach((key) => {
+          const child = parentNode.children[key];
+          if (child.system || child.readonly || child.hidden) {
+            blockedProtected++;
+          } else {
+            delete parentNode.children[key];
+            deletedCount++;
+          }
+        });
+
+        if (deletedCount === 0 && blockedProtected > 0) {
+          return {
+            ok: false,
+            errorCmd: "del",
+            message: "Access is denied - Berkas sistem/hidden terproteksi tidak dapat dihapus."
+          };
+        }
+
+        g.stageExecutedCmds.add("del");
+        if (hasWildcard) g.stageExecutedWildcards.add("del");
+        pushTermLine("        " + deletedCount + " file(s) deleted.", "sys-info");
+        return { ok: true };
+      }
+
+      case "attrib": {
+        const dirNode = StagesAPI.getNode(fs, g.cwd);
+        if (args.length === 0) {
+          if (!dirNode || dirNode.type !== "dir") {
+            return { ok: false, errorCmd: "attrib", message: "Path invalid." };
+          }
+          Object.keys(dirNode.children).forEach((name) => {
+            const item = dirNode.children[name];
+            if (item.type !== "file") return;
+            const flags =
+              (item.system ? "S" : " ") +
+              (item.hidden ? "H" : " ") +
+              (item.readonly ? "R" : " ");
+            pushTermLine("  " + flags + "   " + g.cwd.replace(/\\+$/, "") + "\\" + name, "sys-info");
+          });
+          g.stageExecutedCmds.add("attrib");
+          return { ok: true };
+        }
+
+        const flags = [];
+        let fileArg = "";
+        args.forEach((a) => {
+          if (/^[+-][hrs]$/i.test(a)) flags.push(a.toLowerCase());
+          else fileArg = a;
+        });
+
+        if (!fileArg || flags.length === 0) {
+          return {
+            ok: false,
+            errorCmd: "attrib",
+            message: "Parameter format not correct. Gunakan: attrib -h <nama_file>"
+          };
+        }
+
+        const targetPath = resolvePath(fileArg);
+        const node = StagesAPI.getNode(fs, targetPath);
+        if (!node || node.type !== "file") {
+          return { ok: false, errorCmd: "attrib", message: "File not found - " + fileArg };
+        }
+
+        flags.forEach((f) => {
+          const val = f[0] === "+";
+          if (f[1] === "h") node.hidden = val;
+          if (f[1] === "r") node.readonly = val;
+          if (f[1] === "s") node.system = val;
+        });
+
+        g.stageExecutedCmds.add("attrib");
+        pushTermLine("Atribut file '" + fileArg + "' berhasil diperbarui.", "sys-info");
+        return { ok: true };
+      }
+
+      case "tree": {
+        let targetPath = g.cwd;
+        for (let i = 0; i < args.length; i++) {
+          if (!args[i].startsWith("/")) targetPath = resolvePath(args[i]);
+        }
+        const rootNode = StagesAPI.getNode(fs, targetPath);
+        if (!rootNode || rootNode.type !== "dir") {
+          return { ok: false, errorCmd: "tree", message: "Invalid path - " + targetPath };
+        }
+
+        pushTermLine("Folder PATH listing for volume SERVER_1998", "sys-info");
+        pushTermLine(targetPath, "sys-success");
+        printTreeLines(rootNode, "");
+        g.stageExecutedCmds.add("tree");
+        return { ok: true };
+      }
+
+      case "echo": {
+        pushTermLine(args.join(" "), "sys-info");
+        return { ok: true };
+      }
+
+      default:
+        return {
+          ok: false,
+          errorCmd: rawCmd,
+          message: "Bad command or file name: '" + tokens[0] + "' (Intrusion trace detected)"
+        };
+    }
+  }
+
+  function printTreeLines(dirNode, prefix) {
+    const names = Object.keys(dirNode.children).filter((name) => {
+      const child = dirNode.children[name];
+      return !(child && child.hidden);
+    });
+
+    names.forEach((name, idx) => {
+      const isLast = idx === names.length - 1;
+      const connector = isLast ? "└───" : "├───";
+      const child = dirNode.children[name];
+      const label = child.type === "dir" ? "[DIR] " + name : "      " + name;
+      pushTermLine(prefix + connector + label, child.type === "dir" ? "sys-info" : "");
+      if (child.type === "dir") {
+        printTreeLines(child, prefix + (isLast ? "    " : "│   "));
+      }
+    });
+  }
+
+  /* -------------------- 6. MISSION DEBRIEFING -------------------- */
+  function renderDebriefing(score, rank, categoryStats) {
+    const g = appState.game;
+    $("debrief-rank").textContent = rank;
+    $("debrief-callsign").textContent = g.callsign;
+    $("debrief-division").textContent = g.division;
+    $("debrief-integrity").textContent = score + "%";
+    $("debrief-time").textContent = formatTime(g.elapsedSec);
+
+    const verdicts = {
+      S: "OPERASI SEMPURNA. Pintu baja terbuka tanpa jejak. Pusat Komando memberikan otorisasi penuh Kelas-S.",
+      A: "MISI SUKSES. Sistem berhasil diamankan dengan gangguan minimal pada integritas jaringan.",
+      B: "PELARIAN BERHASIL. Pintu keluar terbuka meski firewall sempat mendeteksi beberapa anomali perintah.",
+      C: "SELAMAT DARI LOCKDOWN. Protokol darurat selesai di ambang batas kritis. Disarankan meninjau Field Manual."
+    };
+    $("debrief-verdict").textContent = verdicts[rank] || verdicts.C;
+
+    const getRpgTier = (val) => {
+      if (val >= 90) return "PHANTOM ELITE";
+      if (val >= 75) return "SENIOR OPERATIVE";
+      if (val >= 60) return "FIELD TECHNICIAN";
+      return "RECRUIT";
+    };
+
+    const statsList = [
+      { code: "SYS-NAV", name: "Navigasi Sistem", val: categoryStats.navigasi },
+      { code: "DATA-RECON", name: "Inspeksi & Intelijen", val: categoryStats.inspeksi },
+      { code: "FILE-OPS", name: "Manajemen Berkas", val: categoryStats.manajemen }
+    ];
+
+    const grid = $("diagnostic-stats-grid");
+    grid.innerHTML = "";
+    statsList.forEach((st) => {
+      const card = document.createElement("div");
+      card.className = "rpg-stat-card";
+      card.innerHTML =
+        '<div class="rpg-stat-head"><span>' +
+        st.code +
+        " // " +
+        st.name +
+        "</span><span>" +
+        st.val +
+        '%</span></div><div class="rpg-stat-bar"><div class="rpg-stat-fill" style="width:' +
+        st.val +
+        '%"></div></div><div class="rpg-stat-rank">CLASS: ' +
+        getRpgTier(st.val) +
+        "</div>";
+      grid.appendChild(card);
+    });
+
+    $("diagnostic-log-notes").textContent =
+      "TELEMETRY LOG: Total " +
+      g.stages.length +
+      " layer pertahanan berhasil ditembus dalam " +
+      formatTime(g.elapsedSec) +
+      ". Stabilitas terminal akhir " +
+      score +
+      "% (Clearance " +
+      rank +
+      ").";
+  }
+
+  function bindDebriefEvents() {
+    $("btn-print-report").addEventListener("click", () => {
+      window.print();
+    });
+
+    $("btn-download-txt").addEventListener("click", () => {
+      const g = appState.game;
+      const score = Math.max(0, Math.min(100, g.integrity));
+      const rank = computeRank(score);
+      const stats = computeCategoryStats();
+      const lines = [
+        "==========================================",
+        "   DOS: SYSTEM LOCKED // MISSION DOSSIER  ",
+        "==========================================",
+        "Agent Callsign   : " + g.callsign,
+        "Division/Sector  : " + g.division,
+        "Clearance Rank   : " + rank,
+        "System Integrity : " + score + "%",
+        "Mission Time     : " + formatTime(g.elapsedSec),
+        "------------------------------------------",
+        "DIAGNOSTIC LOG (RPG TELEMETRY):",
+        "  SYS-NAV    (Navigasi)       : " + stats.navigasi + "%",
+        "  DATA-RECON (Inspeksi)       : " + stats.inspeksi + "%",
+        "  FILE-OPS   (Manajemen File) : " + stats.manajemen + "%",
+        "=========================================="
+      ].join("\n");
+
+      downloadFile(
+        "mission_report_" + g.callsign.replace(/[^a-z0-9_-]/gi, "_") + ".txt",
+        lines,
+        "text/plain;charset=utf-8"
+      );
+    });
+
+    $("btn-debrief-hof").addEventListener("click", () => {
+      renderHallOfFame();
+      showView("hof");
+    });
+
+    $("btn-play-again").addEventListener("click", () => {
+      showView("menu");
+    });
+  }
+
+  /* -------------------- 7. PAUSE & CONFIRMATION MODALS -------------------- */
+  function pauseGame(shouldPause) {
+    appState.game.paused = shouldPause;
+    if (shouldPause) {
+      $("modal-pause").classList.remove("hidden");
+    } else {
+      $("modal-pause").classList.add("hidden");
+      focusTerminalInput();
+    }
+  }
+
+  function openConfirmModal(msg, onConfirm) {
+    $("confirm-message").textContent = msg;
+    appState.confirmCallback = onConfirm;
+    $("modal-confirm").classList.remove("hidden");
+  }
+
+  function bindModalEvents() {
+    $("btn-resume-game").addEventListener("click", () => pauseGame(false));
+
+    $("btn-pause-manual").addEventListener("click", () => {
+      const list = $("quick-manual-list");
+      list.innerHTML = "";
+      FIELD_MANUAL_CARDS.forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "quick-manual-item";
+        div.innerHTML =
+          "<strong>" +
+          escapeHtml(c.title) +
+          "</strong> — <code>" +
+          escapeHtml(c.syntax) +
+          "</code><div>" +
+          escapeHtml(c.shortDesc) +
+          "</div>";
+        list.appendChild(div);
+      });
+      $("modal-quick-manual").classList.remove("hidden");
+    });
+
+    $("btn-close-quick-manual").addEventListener("click", () => {
+      $("modal-quick-manual").classList.add("hidden");
+    });
+
+    $("btn-restart-stage").addEventListener("click", () => {
+      pauseGame(false);
+      pushTermLine("[LAYER RESET] Memuat ulang kondisi awal layer ini...", "sys-warn");
+      loadStage(appState.game.stageIndex);
+      focusTerminalInput();
+    });
+
+    $("btn-abort-mission").addEventListener("click", () => {
+      appState.game.active = false;
+      appState.game.paused = false;
+      stopTimer();
+      $("modal-pause").classList.add("hidden");
+      showView("menu");
+    });
+
+    $("btn-confirm-yes").addEventListener("click", () => {
+      $("modal-confirm").classList.add("hidden");
+      if (typeof appState.confirmCallback === "function") {
+        appState.confirmCallback();
+      }
+      appState.confirmCallback = null;
+    });
+
+    $("btn-confirm-no").addEventListener("click", () => {
+      $("modal-confirm").classList.add("hidden");
+      appState.confirmCallback = null;
+    });
+  }
+
+  /* -------------------- 8. SECRET ADMIN MODES -------------------- */
+  function bindAdminEvents() {
+    // Close buttons
+    $("btn-close-addstage").addEventListener("click", () => {
+      $("modal-addstage").classList.add("hidden");
+      if (appState.game.active) pauseGame(false);
+    });
+
+    $("btn-close-report").addEventListener("click", () => {
+      $("modal-report").classList.add("hidden");
+      if (appState.game.active) pauseGame(false);
+    });
+
+    // Stage Builder Form Submit
+    $("form-addstage").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const stageObj = buildStageObjFromForm();
+      if (!stageObj) return;
+
+      const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+      stageObj.id = StagesAPI.BUILTIN_STAGES.length + custom.length + 1;
+      custom.push(stageObj);
+      saveJSON(STORAGE_KEYS.CUSTOM_STAGES, custom);
+
+      if (appState.game.active) {
+        appState.game.stages = getActiveCampaignStages();
+        renderNeonLamps();
+      }
+      updateCustomStageBadge();
+      renderCustomStagesList();
+
+      const fb = $("sb-feedback");
+      fb.textContent = "Stage '" + stageObj.judul + "' disimpan ke localStorage dan siap dimainkan!";
+      fb.classList.remove("hidden");
+      fb.style.color = "var(--accent)";
+      fb.style.borderColor = "var(--accent)";
+      AudioEngine.playBeepSuccess();
+    });
+
+    $("btn-export-stage-json").addEventListener("click", () => {
+      const stageObj = buildStageObjFromForm();
+      if (!stageObj) return;
+      const jsonText = JSON.stringify(stageObj, null, 2);
+      $("sb-json-output").value = jsonText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonText).catch(() => {});
+      }
+      AudioEngine.playRadioChirp();
+    });
+
+    // Teacher Report Filters & CSV Export
+    $("report-search").addEventListener("input", renderTeacherReportTable);
+    $("report-filter-class").addEventListener("change", renderTeacherReportTable);
+
+    $("btn-export-csv").addEventListener("click", exportReportsCsv);
+
+    $("btn-clear-reports").addEventListener("click", () => {
+      openConfirmModal("Hapus seluruh data rekap nilai siswa dari localStorage?", () => {
+        localStorage.removeItem(STORAGE_KEYS.REPORTS);
+        renderTeacherReportTable();
+      });
+    });
+  }
+
+  function buildStageObjFromForm() {
+    const fb = $("sb-feedback");
+    let parsedFS;
+    try {
+      parsedFS = JSON.parse($("sb-fs").value);
+    } catch (err) {
+      fb.textContent = "JSON Initial VFS tidak valid: " + err.message;
+      fb.classList.remove("hidden");
+      fb.style.color = "#ff7a87";
+      fb.style.borderColor = "var(--danger)";
+      return null;
+    }
+
+    fb.classList.add("hidden");
+    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    const ruleType = $("sb-rule-type").value;
+    const ruleTarget = $("sb-rule-target").value.trim();
+
+    return {
+      id: StagesAPI.BUILTIN_STAGES.length + custom.length + 1,
+      judul: $("sb-judul").value.trim(),
+      kategori: $("sb-kategori").value,
+      narasi: $("sb-narasi").value.trim(),
+      objektif: $("sb-objektif").value.trim(),
+      hint: $("sb-hint").value.trim(),
+      startPath: $("sb-startpath").value.trim() || "C:\\",
+      expectedCommands: [ruleType === "cmd_executed" ? ruleTarget : ruleType],
+      initialFS: parsedFS,
+      validationRule: {
+        type: ruleType,
+        target: ruleTarget
+      }
+    };
+  }
+
+  function openStageBuilderModal() {
+    if (appState.game.active) appState.game.paused = true;
+    $("sb-feedback").classList.add("hidden");
+    renderCustomStagesList();
+    $("modal-addstage").classList.remove("hidden");
+    pushTermLine("[ADMIN] Stage Builder Modal dibuka.", "sys-warn");
+  }
+
+  function renderCustomStagesList() {
+    const list = $("custom-stages-list");
+    const custom = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []);
+    list.innerHTML = "";
+    if (custom.length === 0) {
+      list.innerHTML = '<p class="muted-text" style="margin:4px 0">Belum ada stage kustom.</p>';
+      return;
+    }
+    custom.forEach((st, idx) => {
+      const item = document.createElement("div");
+      item.className = "custom-stage-item";
+      item.innerHTML =
+        "<div><strong>#" +
+        st.id +
+        " " +
+        escapeHtml(st.judul) +
+        '</strong><br><small class="muted-text">' +
+        escapeHtml(st.kategori) +
+        "</small></div>";
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-xs btn-danger";
+      delBtn.textContent = "HAPUS";
+      delBtn.addEventListener("click", () => {
+        const updated = loadJSON(STORAGE_KEYS.CUSTOM_STAGES, []).filter((_, i) => i !== idx);
+        saveJSON(STORAGE_KEYS.CUSTOM_STAGES, updated);
+        if (appState.game.active) {
+          appState.game.stages = getActiveCampaignStages();
+          renderNeonLamps();
+        }
+        updateCustomStageBadge();
+        renderCustomStagesList();
+      });
+      item.appendChild(delBtn);
+      list.appendChild(item);
+    });
+  }
+
+  function openTeacherReportModal() {
+    if (appState.game.active) appState.game.paused = true;
+    renderTeacherReportTable();
+    $("modal-report").classList.remove("hidden");
+    pushTermLine("[ADMIN] Dashboard Laporan Evaluasi Tersembunyi dibuka.", "sys-warn");
+  }
+
+  function formatWeakCommandsText(weakObj) {
+    if (!weakObj) return "Semua dikuasai (0 error)";
+    const keys = Object.keys(weakObj);
+    if (keys.length === 0) return "Semua dikuasai (0 error)";
+    return keys
+      .map((cmd) => {
+        const stat = weakObj[cmd];
+        const parts = [];
+        if (stat.errors > 0) parts.push(stat.errors + "x salah");
+        if (stat.hints > 0) parts.push(stat.hints + "x hint");
+        return cmd + " (" + parts.join(", ") + ")";
+      })
+      .join("; ");
+  }
+
+  function getFilteredReports() {
+    const reports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    const search = ($("report-search").value || "").trim().toLowerCase();
+    const cls = $("report-filter-class").value || "ALL";
+    return reports.filter((r) => {
+      const matchClass = cls === "ALL" || r.division === cls;
+      const matchName = !search || r.callsign.toLowerCase().includes(search);
+      return matchClass && matchName;
+    });
+  }
+
+  function renderTeacherReportTable() {
+    const allReports = loadJSON(STORAGE_KEYS.REPORTS, []);
+    const select = $("report-filter-class");
+    const prevVal = select.value || "ALL";
+    const classes = Array.from(new Set(allReports.map((r) => r.division))).sort();
+
+    select.innerHTML = '<option value="ALL">Semua Kelas / Division</option>';
+    classes.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = c;
+      if (c === prevVal) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    const filtered = getFilteredReports();
+
+    // Summary Bar
+    const summaryBar = $("report-summary-bar");
+    if (filtered.length > 0) {
+      const avg = Math.round(filtered.reduce((acc, r) => acc + r.score, 0) / filtered.length);
+      const max = Math.max(...filtered.map((r) => r.score));
+      const passed = filtered.filter((r) => r.score >= 75).length;
+      summaryBar.innerHTML =
+        "<span>Total Siswa: <strong>" +
+        filtered.length +
+        "</strong></span><span>Rata-rata Skor: <strong>" +
+        avg +
+        "</strong></span><span>Skor Tertinggi: <strong>" +
+        max +
+        "</strong></span><span>Lulus (>=75): <strong>" +
+        passed +
+        "/" +
+        filtered.length +
+        "</strong></span>";
+    } else {
+      summaryBar.innerHTML = "<span>Total Siswa: <strong>0</strong></span>";
+    }
+
+    const tbody = $("report-tbody");
+    const emptyEl = $("report-empty");
+    tbody.innerHTML = "";
+
+    if (filtered.length === 0) {
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+
+    emptyEl.classList.add("hidden");
+    filtered.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" +
+        (idx + 1) +
+        "</td><td><strong>" +
+        escapeHtml(r.callsign) +
+        "</strong></td><td>" +
+        escapeHtml(r.division) +
+        "</td><td><strong>" +
+        r.score +
+        '</strong></td><td><span class="rank-pill rank-' +
+        escapeHtml(r.rank) +
+        '">' +
+        escapeHtml(r.rank) +
+        "</span></td><td>" +
+        formatTime(r.timeSec) +
+        "</td><td>" +
+        r.totalErrors +
+        "</td><td>" +
+        r.hintsUsed +
+        "</td><td>" +
+        escapeHtml(formatWeakCommandsText(r.weakCommands)) +
+        "</td><td>" +
+        escapeHtml(formatDateShort(r.dateIso)) +
+        "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  function exportReportsCsv() {
+    const rows = getFilteredReports();
+    const header = [
+      "No",
+      "Nama / Callsign",
+      "Kelas / Division",
+      "Skor (0-100)",
+      "Rank",
+      "Durasi",
+      "Total Salah",
+      "Total Hint",
+      "Navigasi (%)",
+      "Inspeksi (%)",
+      "Manajemen File (%)",
+      "Detail Perintah Belum Dikuasai",
+      "Waktu Selesai"
+    ];
+
+    const csvEscape = (v) => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
+
+    const lines = [header.map(csvEscape).join(",")];
+    rows.forEach((r, idx) => {
+      const stats = r.categoryStats || { navigasi: 100, inspeksi: 100, manajemen: 100 };
+      lines.push(
+        [
+          idx + 1,
+          r.callsign,
+          r.division,
+          r.score,
+          r.rank,
+          formatTime(r.timeSec),
+          r.totalErrors,
+          r.hintsUsed,
+          stats.navigasi,
+          stats.inspeksi,
+          stats.manajemen,
+          formatWeakCommandsText(r.weakCommands),
+          formatDateShort(r.dateIso)
+        ]
+          .map(csvEscape)
+          .join(",")
+      );
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    downloadFile(
+      "laporan_evaluasi_dos_system_locked_" + today + ".csv",
+      "\uFEFF" + lines.join("\r\n"),
+      "text/csv;charset=utf-8"
+    );
+  }
+
+  /* -------------------- GENERAL UTILITIES -------------------- */
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function formatDateShort(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString("id-ID") + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      return iso || "-";
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
