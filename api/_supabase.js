@@ -107,17 +107,23 @@ function verifyAdminPin(req, bodyPin) {
  */
 async function supabaseRequest(restPath, options) {
   const opts = options || {};
-  const baseUrl = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const baseUrl = String(process.env.SUPABASE_URL || "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/i, "");
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
-  const headers = Object.assign(
-    {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json"
-    },
-    opts.headers || {}
-  );
+  const authHeaders = {
+    apikey: serviceKey,
+    "Content-Type": "application/json"
+  };
+
+  // Legacy JWT service_role key memakai Authorization: Bearer, sedangkan sb_secret_ cukup header apikey
+  if (!serviceKey.startsWith("sb_secret_")) {
+    authHeaders.Authorization = "Bearer " + serviceKey;
+  }
+
+  const headers = Object.assign(authHeaders, opts.headers || {});
 
   const response = await fetch(baseUrl + "/rest/v1/" + restPath, {
     method: opts.method || "GET",
