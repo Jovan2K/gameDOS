@@ -13,6 +13,9 @@
 
   <!-- Blast Door Escape Animation Overlay -->
   <div id="blast-door-overlay" class="blast-door-overlay hidden" aria-hidden="true">
+    <div class="blast-door-reveal-bg">
+      <img src="assets/img/scene_blast_door_escape.jpg" alt="" class="retro-illust" />
+    </div>
     <div class="blast-door blast-door-left">
       <div class="door-stripe"></div>
       <div class="door-label">SECTOR_09 // LOCKDOWN</div>
@@ -34,9 +37,17 @@
     <section id="view-menu" class="view view-active" aria-label="Main Menu">
       <div class="menu-container panel-frame">
         <div class="terminal-topbar">
-          <span class="dot"></span>
-          <span class="status-text">NODE: FAC-1998-SRV09 // KERNEL LOCKDOWN ACTIVE</span>
-          <span class="blink-tag">[REC]</span>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span class="dot"></span>
+            <span class="status-text">NODE: FAC-1998-SRV09 // KERNEL LOCKDOWN ACTIVE</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button id="btn-menu-bgm" class="btn btn-xs btn-bgm-pill active" type="button" title="Toggle Background Music">
+              <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="menu-bgm-label">BGM: ON</span>
+            </button>
+            <span class="blink-tag">[REC]</span>
+          </div>
         </div>
 
         <header class="hero-header">
@@ -50,6 +61,24 @@
           <h1 class="mobile-title">DOS: SYSTEM LOCKED</h1>
           <p class="hero-subtitle">1998 SERVER ROOM INFILTRATION &amp; SURVIVAL TERMINAL</p>
         </header>
+
+        <!-- Atmospheric 1998 Server Room CCTV Showcase Banner -->
+        <div class="hero-visual-banner">
+          <img
+            src="assets/img/hero_lockdown.jpg"
+            alt="Ilustrasi Ruang Server 1998 Terkunci"
+            class="retro-illust hero-illust-img"
+          />
+          <div class="illust-scanbeam" aria-hidden="true"></div>
+          <div class="illust-hud-top">
+            <span class="cctv-chip"><span class="rec-dot"></span> CAM_09 // SECTOR LOCKDOWN</span>
+            <span class="cctv-telemetry">BLAST_DOOR: SEALED | TEMP: 18.4°C</span>
+          </div>
+          <div class="illust-hud-bottom">
+            <span>VISUAL FEED: MAIN WORKSTATION &amp; HYDRAULIC GATE</span>
+            <span id="bgm-track-ticker" class="bgm-ticker">♫ STANDBY // 1998 TERMINAL</span>
+          </div>
+        </div>
 
         <div class="menu-grid">
           <!-- Identity Box -->
@@ -184,6 +213,10 @@
 
         <div class="howto-grid">
           <article class="sub-panel howto-card">
+            <div class="howto-illust-wrap">
+              <img src="assets/img/hero_lockdown.jpg" alt="Skenario Lockdown" class="retro-illust" />
+              <span class="cctv-chip">PHASE_01 // LOCKDOWN</span>
+            </div>
             <div class="sub-panel-header"><span>01 // SKENARIO LOCKDOWN</span></div>
             <p>
               Anda terjebak di ruang server tahun 1998 yang terkunci oleh protokol pertahanan otomatis.
@@ -192,6 +225,10 @@
           </article>
 
           <article class="sub-panel howto-card">
+            <div class="howto-illust-wrap">
+              <img src="assets/img/scene_terminal_recon.jpg" alt="Terminal Interaktif" class="retro-illust" />
+              <span class="cctv-chip">PHASE_02 // SHELL_IO</span>
+            </div>
             <div class="sub-panel-header"><span>02 // TERMINAL INTERAKTIF</span></div>
             <ul>
               <li>Ketik perintah di jendela terminal sebelah kanan lalu tekan <strong>ENTER</strong>.</li>
@@ -202,6 +239,10 @@
           </article>
 
           <article class="sub-panel howto-card">
+            <div class="howto-illust-wrap">
+              <img src="assets/img/scene_firewall_alert.jpg" alt="System Integrity & Firewall" class="retro-illust" />
+              <span class="cctv-chip">PHASE_03 // FIREWALL</span>
+            </div>
             <div class="sub-panel-header"><span>03 // SYSTEM INTEGRITY &amp; ALERT</span></div>
             <p>
               Setiap perintah yang salah atau tidak valid akan memicu pelacakan firewall dan menurunkan <strong>System Integrity</strong>.
@@ -210,9 +251,13 @@
           </article>
 
           <article class="sub-panel howto-card">
+            <div class="howto-illust-wrap">
+              <img src="assets/img/scene_data_vault.jpg" alt="Intel & Navigasi Misi" class="retro-illust" />
+              <span class="cctv-chip">PHASE_04 // RECON_OPS</span>
+            </div>
             <div class="sub-panel-header"><span>04 // INTEL &amp; NAVIGASI MISI</span></div>
             <p>
-              Pantau <strong>Mission Tracker</strong> di panel kiri untuk membaca transmisi radio dari Pusat Komando dan daftar objektif aktif.
+              Pantau <strong>Mission Tracker</strong> dan <strong>CCTV Sektor</strong> di panel kiri untuk membaca transmisi radio Pusat Komando serta daftar objektif aktif.
               Jika buntu, gunakan <strong>Request Intel / Hint</strong> untuk membuka petunjuk taktis terenkripsi.
             </p>
           </article>
@@ -259,7 +304,30 @@
           </div>
 
           <div class="sub-panel setting-block">
-            <h3>2. AUDIO &amp; CRT DISPLAY</h3>
+            <h3>2. AUDIO, BGM &amp; CRT DISPLAY</h3>
+            <div class="toggle-row">
+              <div>
+                <strong>BGM Music (1998 Retro Synthwave)</strong>
+                <small class="muted-text">Musik latar synthesizer adaptif sesuai ketegangan misi.</small>
+              </div>
+              <button id="toggle-bgm" class="btn btn-toggle active" type="button" aria-pressed="true">ON</button>
+            </div>
+            <div class="bgm-controls-sub">
+              <div class="bgm-slider-row">
+                <label for="slider-bgm-volume">VOLUME BGM: <strong id="bgm-volume-label" class="accent-text">65%</strong></label>
+                <input type="range" id="slider-bgm-volume" class="retro-range" min="0" max="100" step="5" value="65" />
+              </div>
+              <div class="bgm-track-row">
+                <label for="select-bgm-track">MODE SOUNDTRACK</label>
+                <select id="select-bgm-track" class="retro-select">
+                  <option value="auto">AUTO ADAPTIVE (Sesuai Situasi Misi)</option>
+                  <option value="lobby">STANDBY // 1998 TERMINAL</option>
+                  <option value="infiltration">SECTOR 09 // INFILTRATION</option>
+                  <option value="overdrive">RED ALERT // OVERRIDE</option>
+                  <option value="ambient">DEEP FOCUS // SERVER HUM</option>
+                </select>
+              </div>
+            </div>
             <div class="toggle-row">
               <div>
                 <strong>SFX Audio (Web Audio API)</strong>
@@ -354,7 +422,11 @@
             <!-- Dynamically generated LED stage lamps -->
           </div>
           <div class="topbar-controls">
-            <button id="btn-quick-sfx" class="btn btn-xs btn-ghost" type="button" title="Toggle Audio">SFX: ON</button>
+            <button id="btn-quick-bgm" class="btn btn-xs btn-bgm-pill active" type="button" title="Toggle BGM Music">
+              <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="quick-bgm-label">BGM: ON</span>
+            </button>
+            <button id="btn-quick-sfx" class="btn btn-xs btn-ghost" type="button" title="Toggle SFX Audio">SFX: ON</button>
             <button id="btn-pause" class="btn btn-xs btn-secondary" type="button">[PAUSE]</button>
           </div>
         </header>
@@ -372,6 +444,24 @@
               <h2 id="stage-title">ORIENTASI</h2>
             </div>
 
+            <!-- Live Sector CCTV Scene Illustration -->
+            <div id="stage-scene-card" class="stage-scene-card">
+              <img
+                id="stage-scene-img"
+                src="assets/img/hero_lockdown.jpg"
+                alt="Visual CCTV Sektor Aktif"
+                class="retro-illust"
+              />
+              <div class="illust-scanbeam" aria-hidden="true"></div>
+              <div class="illust-hud-top">
+                <span id="stage-cam-id" class="cctv-chip"><span class="rec-dot"></span> CAM_01 // ROOT_SRV</span>
+                <span id="stage-cam-status" class="cctv-status-badge">LIVE</span>
+              </div>
+              <div class="illust-hud-bottom">
+                <span id="stage-scene-caption">Pintu baja terkunci — pindai terminal C:\</span>
+              </div>
+            </div>
+
             <!-- Integrity & Security Alert -->
             <div class="telemetry-box">
               <div class="telemetry-row">
@@ -387,14 +477,21 @@
               </div>
             </div>
 
-            <!-- Radio Transmission (Typewriter) -->
-            <div class="radio-box">
+            <!-- Radio Transmission (Codec Portrait + Typewriter) -->
+            <div id="radio-box" class="radio-box">
               <div class="radio-header">
-                <span class="radio-wave">((•))</span>
-                <span>COMMAND RADIO // ENCRYPTED</span>
+                <span class="radio-wave">((•)) COMMAND RADIO // ENCRYPTED</span>
                 <button id="btn-skip-typewriter" class="btn-link" type="button" title="Tampilkan langsung">[SKIP]</button>
               </div>
-              <p id="radio-narrative" class="radio-text"></p>
+              <div class="codec-body">
+                <div class="codec-portrait-wrap">
+                  <img src="assets/img/commander_radio.jpg" alt="Operator Komando" class="retro-illust codec-avatar" />
+                  <div id="codec-wave" class="codec-wave" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <p id="radio-narrative" class="radio-text"></p>
+              </div>
             </div>
 
             <!-- Active Objective -->
@@ -422,9 +519,14 @@
 
           <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL -->
           <main class="dos-terminal-panel sub-panel" aria-label="Interactive DOS Terminal">
-            <div class="sub-panel-header">
+            <div class="sub-panel-header" style="margin-bottom:8px">
               <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
               <span class="muted-text">PANAH ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+            </div>
+
+            <!-- Live Visual Directory Explorer Strip -->
+            <div id="vfs-visual-strip" class="vfs-visual-strip" aria-label="Visual Direktori Aktif">
+              <!-- Dynamically rendered folder & file icons for active CWD -->
             </div>
 
             <div id="terminal-output" class="terminal-output" tabindex="0">
@@ -454,6 +556,20 @@
         <div class="terminal-topbar">
           <span class="status-text">CLASSIFIED DOSSIER // MISSION DEBRIEFING COMPLETE</span>
           <span class="badge-chip">END_OF_TRANSMISSION</span>
+        </div>
+
+        <!-- Victory Escape Scene Illustration Banner -->
+        <div class="debrief-visual-banner no-print">
+          <img
+            src="assets/img/scene_blast_door_escape.jpg"
+            alt="Pintu Baja Ruang Server Terbuka"
+            class="retro-illust"
+          />
+          <div class="illust-scanbeam" aria-hidden="true"></div>
+          <div class="illust-hud-top">
+            <span class="cctv-chip">SECTOR_09 // HYDRAULIC GATE OPENED</span>
+            <span class="cctv-telemetry">ESCAPE PROTOCOL: VERIFIED</span>
+          </div>
         </div>
 
         <div class="debrief-hero">
@@ -738,6 +854,7 @@
   </div>
 
   <script src="stages.js"></script>
+  <script src="bgm.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

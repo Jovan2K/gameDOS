@@ -256,11 +256,35 @@ body.glitch-active .app-shell {
   text-shadow: 0 0 12px var(--accent-glow);
 }
 
+.blast-door-reveal-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.blast-door-reveal-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  transition: transform 2s ease-out, opacity 1.2s ease;
+  transform: scale(1.06);
+}
+
+.blast-door-overlay.opening .blast-door-reveal-bg img {
+  opacity: 0.85;
+  transform: scale(1);
+}
+
 .blast-door-center-msg {
   position: relative;
   z-index: 1;
   text-align: center;
   padding: 2rem;
+  background: rgba(4, 9, 6, 0.78);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  backdrop-filter: blur(3px);
 }
 
 .neon-badge {
@@ -1492,6 +1516,490 @@ textarea:focus,
   font-size: 0.88em;
 }
 
+/* ==================== ILLUSTRATIONS, CCTV VIEWPORTS & BGM UI ==================== */
+
+/* Phosphor Theme Adaptive Illustration Filter */
+.retro-illust {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.04) saturate(1.06);
+  transition: filter 0.35s ease, transform 0.5s ease, opacity 0.35s ease;
+}
+
+html[data-theme="amber"] .retro-illust {
+  filter: hue-rotate(-95deg) saturate(1.26) contrast(1.06);
+}
+
+html[data-theme="blue"] .retro-illust {
+  filter: hue-rotate(52deg) saturate(1.18) contrast(1.05);
+}
+
+/* Main Menu Hero Visual Banner */
+.hero-visual-banner {
+  position: relative;
+  width: 100%;
+  height: 205px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-input);
+  box-shadow:
+    inset 0 0 36px rgba(0, 0, 0, 0.85),
+    0 0 18px rgba(0, 0, 0, 0.5);
+}
+
+.hero-visual-banner::after,
+.stage-scene-card::after,
+.debrief-visual-banner::after,
+.howto-illust-wrap::after,
+.inspector-illust-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(4, 9, 6, 0.72) 0%,
+      rgba(4, 9, 6, 0.08) 28%,
+      rgba(4, 9, 6, 0.12) 68%,
+      rgba(4, 9, 6, 0.86) 100%
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 2px,
+      rgba(0, 0, 0, 0.22) 3px
+    );
+}
+
+.hero-illust-img {
+  object-position: center 44%;
+}
+
+.hero-visual-banner:hover .hero-illust-img {
+  transform: scale(1.025);
+}
+
+/* Animated CRT Scanbeam */
+.illust-scanbeam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--accent-soft),
+    transparent
+  );
+  z-index: 2;
+  pointer-events: none;
+  animation: scanbeamSweep 5.5s linear infinite;
+}
+
+@keyframes scanbeamSweep {
+  0% { top: -30px; }
+  100% { top: 105%; }
+}
+
+.illust-hud-top,
+.illust-hud-bottom {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74em;
+  pointer-events: none;
+}
+
+.illust-hud-top {
+  top: 8px;
+}
+
+.illust-hud-bottom {
+  bottom: 7px;
+  color: var(--text-main);
+  text-shadow: 0 1px 4px #000;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.cctv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(4, 9, 6, 0.82);
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-weight: bold;
+  letter-spacing: 0.8px;
+  font-size: 0.95em;
+}
+
+.rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 6px var(--danger);
+  animation: blinkSlow 1.1s infinite;
+}
+
+.cctv-telemetry {
+  background: rgba(4, 9, 6, 0.75);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.bgm-ticker {
+  color: var(--accent);
+  background: rgba(4, 9, 6, 0.78);
+  border: 1px solid var(--border-color);
+  padding: 1px 7px;
+  border-radius: 2px;
+}
+
+/* Gameplay Stage CCTV Monitor Card */
+.stage-scene-card {
+  position: relative;
+  width: 100%;
+  height: 138px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-input);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stage-scene-card.scene-switching img {
+  animation: sceneFadeIn 0.42s ease-out;
+}
+
+@keyframes sceneFadeIn {
+  0% {
+    opacity: 0.25;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage-scene-card.alert-state {
+  border-color: var(--danger);
+  box-shadow: 0 0 14px var(--danger-glow);
+}
+
+.stage-scene-card.cleared-state {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+.cctv-status-badge {
+  background: rgba(4, 9, 6, 0.82);
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-weight: bold;
+  font-size: 0.92em;
+}
+
+.stage-scene-card.alert-state .cctv-status-badge {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Codec Radio Operator Portrait & Voice Waveform */
+.codec-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.codec-portrait-wrap {
+  width: 58px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.codec-avatar {
+  width: 58px;
+  height: 58px;
+  border: 1px solid var(--accent-dim);
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+}
+
+.codec-wave {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 10px;
+  padding: 0 3px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+}
+
+.codec-wave span {
+  width: 6px;
+  height: 2px;
+  background: var(--accent-dim);
+  transition: height 0.12s ease;
+}
+
+.codec-wave.speaking span {
+  background: var(--accent);
+  animation: codecTalk 0.45s ease-in-out infinite alternate;
+}
+
+.codec-wave.speaking span:nth-child(2) { animation-delay: 0.09s; }
+.codec-wave.speaking span:nth-child(3) { animation-delay: 0.18s; }
+.codec-wave.speaking span:nth-child(4) { animation-delay: 0.05s; }
+.codec-wave.speaking span:nth-child(5) { animation-delay: 0.14s; }
+
+@keyframes codecTalk {
+  0% { height: 2px; }
+  100% { height: 8px; }
+}
+
+/* Visual Directory Explorer Strip inside DOS Terminal */
+.vfs-visual-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  font-size: 0.78em;
+}
+
+.vfs-strip-label {
+  color: var(--text-muted);
+  font-weight: bold;
+  margin-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vfs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  animation: chipPop 0.2s ease-out;
+}
+
+.vfs-chip.is-dir {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: bold;
+}
+
+.vfs-chip.is-key {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.vfs-chip svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.vfs-empty-tag {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+@keyframes chipPop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Field Manual Inspector & Card Illustrations */
+.inspector-illust-banner {
+  position: relative;
+  width: 100%;
+  height: 125px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-input);
+}
+
+.cmd-card-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cmd-card-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: var(--accent);
+}
+
+/* How To Play Card Illustrations */
+.howto-illust-wrap {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-input);
+}
+
+.howto-illust-wrap .cctv-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  font-size: 0.72em;
+}
+
+/* Debriefing Victory Banner */
+.debrief-visual-banner {
+  position: relative;
+  width: 100%;
+  height: 175px;
+  margin-bottom: 18px;
+  border: 1px solid var(--accent-dim);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-input);
+  box-shadow: 0 0 22px var(--accent-glow);
+}
+
+.debrief-visual-banner img {
+  object-position: center 45%;
+}
+
+/* BGM Equalizer Pill & Settings Controls */
+.btn-bgm-pill {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.btn-bgm-pill.muted {
+  border-color: var(--border-color);
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.eq-bars i {
+  display: block;
+  width: 2px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.btn-bgm-pill.playing .eq-bars i {
+  animation: eqBounce 0.55s ease-in-out infinite alternate;
+}
+
+.btn-bgm-pill.playing .eq-bars i:nth-child(2) { animation-delay: 0.15s; }
+.btn-bgm-pill.playing .eq-bars i:nth-child(3) { animation-delay: 0.3s; }
+.btn-bgm-pill.playing .eq-bars i:nth-child(4) { animation-delay: 0.08s; }
+
+@keyframes eqBounce {
+  0% { height: 2px; }
+  100% { height: 11px; }
+}
+
+.bgm-controls-sub {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px dashed var(--border-color);
+  border-radius: 3px;
+  padding: 10px 12px;
+  margin: 4px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bgm-slider-row label,
+.bgm-track-row label {
+  display: block;
+  font-size: 0.8em;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  letter-spacing: 0.6px;
+}
+
+.retro-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.retro-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 2px solid #030905;
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--accent-glow);
+  cursor: pointer;
+}
+
+.retro-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 2px solid #030905;
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--accent-glow);
+  cursor: pointer;
+}
+
 /* ==================== PRINT STYLES ==================== */
 @media print {
   body {
@@ -1556,6 +2064,13 @@ textarea:focus,
   .mobile-title {
     display: block;
     font-size: 1.7rem;
+  }
+  .hero-visual-banner {
+    height: 155px;
+  }
+  .illust-hud-top .cctv-telemetry,
+  .illust-hud-bottom .bgm-ticker {
+    display: none;
   }
   .theme-options,
   .form-row-2,
