@@ -1569,6 +1569,7 @@
       }
       if (i < text.length) {
         target.textContent += text.charAt(i);
+        target.scrollTop = target.scrollHeight;
         i++;
       } else {
         clearInterval(g.typewriterHandle);
