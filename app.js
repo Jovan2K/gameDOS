@@ -392,6 +392,62 @@
       osc.stop(now + 0.085);
     },
 
+    playBiosBeep() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(1020, now);
+      gain.gain.setValueAtTime(0.085, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    },
+
+    playDiskSeek() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      [0, 0.048].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(idx === 0 ? 290 : 360, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(95, now + offset + 0.025);
+        gain.gain.setValueAtTime(0.035, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.028);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.03);
+      });
+    },
+
+    playComboChime(streak) {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const baseFreq = Math.min(1560, 660 + streak * 75);
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.09);
+      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    },
+
     playBlastDoorOpen() {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -858,8 +914,9 @@
     $("btn-manual-back").addEventListener("click", () => showView("menu"));
 
     $("btn-enter-server").addEventListener("click", () => {
-      AudioEngine.playBeepSuccess();
-      startNewMission();
+      runBiosBootSequence(() => {
+        startNewMission();
+      });
     });
 
     document.querySelectorAll(".filter-tab").forEach((tab) => {
@@ -1105,6 +1162,186 @@
     });
   }
 
+  /* -------------------- 1998 BIOS BOOT & CRT HARDWARE ANIMATIONS -------------------- */
+  let biosTimers = [];
+  let biosActiveSkipHandler = null;
+
+  function clearBiosTimers() {
+    biosTimers.forEach((t) => clearTimeout(t));
+    biosTimers = [];
+    if (biosActiveSkipHandler) {
+      document.removeEventListener("keydown", biosActiveSkipHandler);
+      biosActiveSkipHandler = null;
+    }
+  }
+
+  function triggerCrtPowerOn() {
+    document.body.classList.remove("crt-poweron");
+    void document.body.offsetWidth;
+    document.body.classList.add("crt-poweron");
+    setTimeout(() => document.body.classList.remove("crt-poweron"), 560);
+  }
+
+  function runBiosBootSequence(onComplete) {
+    clearBiosTimers();
+    const overlay = $("bios-boot-overlay");
+    const memEl = $("bios-mem-counter");
+    const linesEl = $("bios-post-lines");
+    const fillEl = $("bios-progress-fill");
+    const pctEl = $("bios-pct");
+    const statusEl = $("bios-stage-status");
+    const skipBtn = $("btn-skip-bios");
+
+    if (!overlay || !linesEl) {
+      triggerCrtPowerOn();
+      onComplete();
+      return;
+    }
+
+    linesEl.innerHTML = "";
+    if (memEl) memEl.textContent = "00064K";
+    if (fillEl) fillEl.style.width = "0%";
+    if (pctEl) pctEl.textContent = "0%";
+    if (statusEl) statusEl.textContent = "POST HARDWARE DIAGNOSTICS...";
+
+    overlay.classList.remove("hidden", "bios-closing");
+    AudioEngine.playBiosBeep();
+
+    let finished = false;
+    const finishBoot = () => {
+      if (finished) return;
+      finished = true;
+      clearBiosTimers();
+      overlay.classList.add("bios-closing");
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("bios-closing");
+        triggerCrtPowerOn();
+        AudioEngine.playBeepSuccess();
+        onComplete();
+      }, 210);
+    };
+
+    if (skipBtn) {
+      skipBtn.onclick = (e) => {
+        e.stopPropagation();
+        finishBoot();
+      };
+    }
+    overlay.onclick = finishBoot;
+
+    biosActiveSkipHandler = (e) => {
+      if (e.key === "Enter" || e.key === "Escape" || e.key === " ") {
+        e.preventDefault();
+        finishBoot();
+      }
+    };
+    document.addEventListener("keydown", biosActiveSkipHandler);
+
+    // Rapid RAM Counter ticks (64K -> 65536K OK)
+    const ramSteps = [4096, 16384, 32768, 49152, 65536];
+    ramSteps.forEach((kb, idx) => {
+      biosTimers.push(
+        setTimeout(() => {
+          if (memEl) {
+            memEl.textContent = String(kb).padStart(5, "0") + "K" + (kb === 65536 ? " OK" : "");
+          }
+          AudioEngine.playKeyClick();
+        }, 130 * (idx + 1))
+      );
+    });
+
+    const callsign = (appState.game.callsign || "AGENT").toUpperCase();
+    const division = (appState.game.division || "SECTOR-09").toUpperCase();
+
+    const postSchedule = [
+      {
+        at: 320,
+        pct: 22,
+        status: "CHECKING CPU & SYSTEM BUS...",
+        text: "Main Processor : Pentium(R) II-MMX 333MHz ............... ",
+        disk: false
+      },
+      {
+        at: 720,
+        pct: 45,
+        status: "SPINNING UP QUANTUM IDE DRIVE...",
+        text: "Primary Master : QUANTUM FIREBALL 2.1GB LBA .............. ",
+        disk: true
+      },
+      {
+        at: 1150,
+        pct: 68,
+        status: "MOUNTING VIRTUAL FAT16 PARTITIONS...",
+        text: "Mounting FAT16 Volumes [C:\\SERVER_98, D:\\VAULT_AUX] ...... ",
+        disk: true
+      },
+      {
+        at: 1580,
+        pct: 86,
+        status: "AUTHENTICATING OPERATIVE CREDENTIALS...",
+        text: "Operative Auth : " + escapeHtml(callsign + " // " + division) + " .......... ",
+        disk: false
+      },
+      {
+        at: 2000,
+        pct: 100,
+        status: "BOOTING MS-DOS 6.22 EMERGENCY SHELL...",
+        text: "Starting MS-DOS 6.22 Kernel [LOCKDOWN OVERRIDE] ......... ",
+        disk: true
+      }
+    ];
+
+    postSchedule.forEach((step) => {
+      biosTimers.push(
+        setTimeout(() => {
+          if (fillEl) fillEl.style.width = step.pct + "%";
+          if (pctEl) pctEl.textContent = step.pct + "%";
+          if (statusEl) statusEl.textContent = step.status;
+
+          const row = document.createElement("div");
+          row.className = "bios-line";
+          row.innerHTML = step.text + '<span class="ok-tag">[OK]</span>';
+          linesEl.appendChild(row);
+
+          if (step.disk) AudioEngine.playDiskSeek();
+          else AudioEngine.playRadioChirp();
+        }, step.at)
+      );
+    });
+
+    biosTimers.push(setTimeout(finishBoot, 2500));
+  }
+
+  function triggerHddActivity(withSound) {
+    const led = $("hdd-led");
+    if (withSound) AudioEngine.playDiskSeek();
+    if (!led) return;
+    led.classList.add("active");
+    setTimeout(() => led.classList.remove("active"), 70);
+    setTimeout(() => led.classList.add("active"), 120);
+    setTimeout(() => led.classList.remove("active"), 215);
+  }
+
+  function updateComboStreakUI(animatePop) {
+    const badge = $("combo-streak-badge");
+    if (!badge) return;
+    const streak = appState.game.comboStreak || 0;
+    if (streak < 2) {
+      badge.classList.add("hidden");
+      badge.classList.remove("streak-hot", "streak-pop");
+      return;
+    }
+    badge.classList.remove("hidden");
+    badge.textContent = streak >= 5 ? "OVERCLOCK x" + streak + "!" : "STREAK x" + streak;
+    badge.classList.toggle("streak-hot", streak >= 5);
+    if (animatePop) {
+      badge.classList.remove("streak-pop");
+      void badge.offsetWidth;
+      badge.classList.add("streak-pop");
+    }
+  }
+
   /* -------------------- 5. GAMEPLAY MISSION ENGINE -------------------- */
   function startNewMission() {
     const g = appState.game;
@@ -1117,6 +1354,8 @@
     g.elapsedSec = 0;
     g.commandHistory = [];
     g.historyCursor = -1;
+    g.comboStreak = 0;
+    g.streakSeenCmds = new Set();
     g.totalErrors = 0;
     g.hintsUsed = 0;
     g.hintUsedPerStage = {};
@@ -1124,6 +1363,7 @@
     g.categoryErrors = { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 };
     g.categoryHints = { Navigasi: 0, Inspeksi: 0, "Manajemen File": 0 };
     g.lastRunId = null;
+    updateComboStreakUI(false);
 
     $("hud-agent-info").textContent = g.callsign.toUpperCase() + " // " + g.division.toUpperCase();
     $("terminal-output").innerHTML = "";
@@ -1152,8 +1392,15 @@
     g.stageExecutedCmds = new Set();
     g.stageExecutedWildcards = new Set();
     g.stageFilesRead = new Set();
+    g.streakSeenCmds = new Set();
     g.lastCommandBase = "";
     g.lastCommandUsedWildcard = false;
+
+    const breachBanner = $("layer-breach-banner");
+    if (breachBanner) {
+      breachBanner.classList.add("hidden");
+      breachBanner.classList.remove("animating");
+    }
 
     $("stage-badge").textContent =
       "LAYER " + String(index + 1).padStart(2, "0") + " / " + String(g.stages.length).padStart(2, "0");
@@ -1603,6 +1850,23 @@
     if (!result.ok) {
       handleCommandError(result.errorCmd, result.message);
     } else {
+      const diskCmds = ["dir", "copy", "move", "del", "md", "rd", "ren", "type", "attrib", "tree", "echo"];
+      if (diskCmds.includes(g.lastCommandBase)) {
+        triggerHddActivity(true);
+      }
+
+      // Advance Combo Streak for distinct valid operational commands (prevents dir/help spam)
+      const nonStreakCmds = ["help", "ver", "whoami"];
+      const streakSig = g.stageIndex + ":" + g.cwd.toUpperCase() + ":" + trimmed.toLowerCase();
+      if (!nonStreakCmds.includes(g.lastCommandBase) && !g.streakSeenCmds.has(streakSig)) {
+        g.streakSeenCmds.add(streakSig);
+        g.comboStreak = (g.comboStreak || 0) + 1;
+        updateComboStreakUI(true);
+        if (g.comboStreak >= 2) {
+          AudioEngine.playComboChime(g.comboStreak);
+        }
+      }
+
       updatePromptUI();
       const stage = g.stages[g.stageIndex];
       const ctx = buildStageContext();
@@ -1623,6 +1887,9 @@
   function handleCommandError(cmdName, message) {
     const g = appState.game;
     const stage = g.stages[g.stageIndex];
+
+    g.comboStreak = 0;
+    updateComboStreakUI(false);
 
     pushTermLine(message, "sys-error");
     triggerGlitch();
@@ -1687,16 +1954,30 @@
 
     const isLast = g.stageIndex >= g.stages.length - 1;
     if (!isLast) {
+      const curNum = String(g.stageIndex + 1).padStart(2, "0");
+      const nextNum = String(g.stageIndex + 2).padStart(2, "0");
       pushTermLine(
-        "[ACCESS GRANTED] Layer " + String(g.stageIndex + 1).padStart(2, "0") + " ditembus! Menghubungkan ke layer berikutnya...",
+        "[ACCESS GRANTED] Layer " + curNum + " ditembus! Menghubungkan ke layer berikutnya...",
         "sys-success"
       );
+
+      const breachBanner = $("layer-breach-banner");
+      const breachSub = $("breach-subtext");
+      if (breachBanner) {
+        if (breachSub) {
+          breachSub.textContent = "LAYER " + curNum + " TERBUKA — MEMUAT PROTOKOL LAYER " + nextNum + "...";
+        }
+        breachBanner.classList.remove("hidden", "animating");
+        void breachBanner.offsetWidth;
+        breachBanner.classList.add("animating");
+      }
+
       setTimeout(() => {
         if (!g.active) return;
         g.transitioning = false;
         loadStage(g.stageIndex + 1);
         focusTerminalInput();
-      }, 950);
+      }, 960);
     } else {
       pushTermLine(
         "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Mengaktifkan hidrolik pintu baja...",
@@ -1759,22 +2040,27 @@
       body: reportPayload
     });
 
-    // Trigger steel blast door opening animation + sound
+    // Trigger steel blast door wheel unlock + hydraulic opening animation + sound
     const doorOverlay = $("blast-door-overlay");
-    doorOverlay.classList.remove("hidden", "opening");
-    if (BgmEngine) BgmEngine.duckTemporarily(1.9);
+    doorOverlay.classList.remove("hidden", "opening", "wheel-spin");
+    if (BgmEngine) BgmEngine.duckTemporarily(2.2);
     AudioEngine.playBlastDoorOpen();
 
     setTimeout(() => {
+      doorOverlay.classList.add("wheel-spin");
+    }, 50);
+
+    setTimeout(() => {
       doorOverlay.classList.add("opening");
-    }, 180);
+    }, 460);
 
     setTimeout(() => {
       doorOverlay.classList.add("hidden");
-      doorOverlay.classList.remove("opening");
+      doorOverlay.classList.remove("opening", "wheel-spin");
       renderDebriefing(finalScore, rank, categoryStats);
+      triggerCrtPowerOn();
       showView("debrief");
-    }, 2150);
+    }, 2450);
   }
 
   function computeRank(score) {

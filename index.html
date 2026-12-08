@@ -7,22 +7,85 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Ambient Animated Cyber Grid & Floating Data Sparks -->
+  <div id="ambient-cyber-bg" class="ambient-cyber-bg no-print" aria-hidden="true">
+    <div class="cyber-grid-plane"></div>
+    <div class="cyber-sparks">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+  </div>
+
   <!-- Optional CRT Overlay Layer -->
   <div id="crt-overlay" class="crt-overlay" aria-hidden="true"></div>
   <div id="glitch-overlay" class="glitch-overlay" aria-hidden="true"></div>
+
+  <!-- 1998 BIOS & MS-DOS 6.22 Boot-Up Sequence Overlay -->
+  <div id="bios-boot-overlay" class="bios-boot-overlay hidden" role="dialog" aria-modal="true" aria-label="BIOS Boot Sequence">
+    <div class="bios-screen">
+      <div class="bios-top-row">
+        <div class="bios-brand">
+          <div class="bios-title">FACILITY-09 MODULAR BIOS v4.51PG</div>
+          <div class="bios-sub">Copyright (C) 1984-1998 CyberDyne Systems Inc.</div>
+          <div class="bios-cpu">PENTIUM(R) II-MMX CPU at 333MHz // SYSTEM LOCKDOWN KERNEL</div>
+        </div>
+        <div class="bios-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="bios-star-svg">
+            <polygon points="32,4 39,23 59,23 43,35 49,55 32,43 15,55 21,35 5,23 25,23" />
+            <circle cx="32" cy="32" r="27" />
+          </svg>
+          <span>ENERGY-98</span>
+        </div>
+      </div>
+
+      <div class="bios-mem-row">
+        MEMORY TEST : <strong id="bios-mem-counter" class="accent-text">00064K</strong>
+      </div>
+
+      <div id="bios-post-lines" class="bios-post-lines"></div>
+
+      <div class="bios-progress-wrap">
+        <div class="bios-progress-label">
+          <span id="bios-stage-status">INITIALIZING MS-DOS 6.22 SHELL...</span>
+          <span id="bios-pct">0%</span>
+        </div>
+        <div class="bios-progress-track">
+          <div id="bios-progress-fill" class="bios-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bios-footer-row">
+        <span>Press <strong>ENTER</strong> or Click to Skip POST</span>
+        <button id="btn-skip-bios" class="btn btn-xs btn-secondary" type="button">[SKIP BOOT &gt;&gt;]</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Blast Door Escape Animation Overlay -->
   <div id="blast-door-overlay" class="blast-door-overlay hidden" aria-hidden="true">
     <div class="blast-door-reveal-bg">
       <img src="assets/img/scene_blast_door_escape.jpg" alt="" class="retro-illust" />
+      <div class="steam-layer steam-left"></div>
+      <div class="steam-layer steam-right"></div>
     </div>
     <div class="blast-door blast-door-left">
+      <div class="door-beacon"></div>
       <div class="door-stripe"></div>
       <div class="door-label">SECTOR_09 // LOCKDOWN</div>
     </div>
     <div class="blast-door blast-door-right">
+      <div class="door-beacon"></div>
       <div class="door-stripe"></div>
       <div class="door-label">ACCESS OVERRIDE: GRANTED</div>
+    </div>
+    <div class="door-lock-wheel">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" class="wheel-ring" />
+        <circle cx="50" cy="50" r="26" class="wheel-inner" />
+        <line x1="50" y1="8" x2="50" y2="92" />
+        <line x1="8" y1="50" x2="92" y2="50" />
+        <line x1="20" y1="20" x2="80" y2="80" />
+        <line x1="80" y1="20" x2="20" y2="80" />
+      </svg>
     </div>
     <div class="blast-door-center-msg">
       <div class="neon-badge">STEEL BLAST DOOR UNLOCKED</div>
@@ -67,9 +130,16 @@
           <img
             src="assets/img/hero_lockdown.jpg"
             alt="Ilustrasi Ruang Server 1998 Terkunci"
-            class="retro-illust hero-illust-img"
+            class="retro-illust hero-illust-img live-cctv-pan"
           />
           <div class="illust-scanbeam" aria-hidden="true"></div>
+          <svg class="cctv-radar-svg" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="32" class="radar-ring" />
+            <circle cx="40" cy="40" r="18" class="radar-ring-inner" />
+            <line x1="40" y1="4" x2="40" y2="76" class="radar-axis" />
+            <line x1="4" y1="40" x2="76" y2="40" class="radar-axis" />
+            <path d="M40,40 L40,8 A32,32 0 0,1 68,24 Z" class="radar-sweep" />
+          </svg>
           <div class="illust-hud-top">
             <span class="cctv-chip"><span class="rec-dot"></span> CAM_09 // SECTOR LOCKDOWN</span>
             <span class="cctv-telemetry">BLAST_DOOR: SEALED | TEMP: 18.4°C</span>
@@ -450,9 +520,14 @@
                 id="stage-scene-img"
                 src="assets/img/hero_lockdown.jpg"
                 alt="Visual CCTV Sektor Aktif"
-                class="retro-illust"
+                class="retro-illust live-cctv-pan"
               />
               <div class="illust-scanbeam" aria-hidden="true"></div>
+              <svg class="cctv-radar-svg cctv-radar-sm" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="32" class="radar-ring" />
+                <circle cx="40" cy="40" r="16" class="radar-ring-inner" />
+                <path d="M40,40 L40,8 A32,32 0 0,1 68,24 Z" class="radar-sweep" />
+              </svg>
               <div class="illust-hud-top">
                 <span id="stage-cam-id" class="cctv-chip"><span class="rec-dot"></span> CAM_01 // ROOT_SRV</span>
                 <span id="stage-cam-status" class="cctv-status-badge">LIVE</span>
@@ -520,8 +595,23 @@
           <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL -->
           <main class="dos-terminal-panel sub-panel" aria-label="Interactive DOS Terminal">
             <div class="sub-panel-header" style="margin-bottom:8px">
-              <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
-              <span class="muted-text">PANAH ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+              <div class="term-header-left">
+                <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
+                <span id="hdd-led-pill" class="hdd-led-pill" title="Virtual Disk I/O Activity">
+                  <i id="hdd-led" class="hdd-led"></i> HDD
+                </span>
+              </div>
+              <div class="term-header-right">
+                <span id="combo-streak-badge" class="combo-streak-badge hidden">STREAK x2</span>
+                <span class="muted-text term-hint-keys">ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+              </div>
+            </div>
+
+            <!-- Layer Breach / Stage Cleared Holographic Overlay Banner -->
+            <div id="layer-breach-banner" class="layer-breach-banner hidden" aria-live="polite">
+              <div class="breach-badge">ACCESS GRANTED // LAYER BREACHED</div>
+              <div id="breach-subtext" class="breach-subtext">Menghubungkan ke layer pertahanan berikutnya...</div>
+              <div class="breach-bar"><div class="breach-bar-fill"></div></div>
             </div>
 
             <!-- Live Visual Directory Explorer Strip -->
