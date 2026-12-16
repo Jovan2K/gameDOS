@@ -43,3 +43,9 @@ create table if not exists public.custom_stages (
 -- Akses hanya dilakukan dari server Vercel API menggunakan SUPABASE_SERVICE_ROLE_KEY
 alter table public.mission_reports enable row level security;
 alter table public.custom_stages enable row level security;
+
+-- 4. Berikan hak akses tabel & sequence secara eksplisit ke role service_role
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.mission_reports to service_role;
+grant select, insert, update, delete on table public.custom_stages to service_role;
+grant usage, select on all sequences in schema public to service_role;

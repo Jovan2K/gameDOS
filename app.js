@@ -448,6 +448,8 @@
       stageFilesRead: new Set(),
       lastCommandBase: "",
       lastCommandUsedWildcard: false,
+      streak: 0,
+      stageErrors: 0,
       // Stealth Telemetry
       totalErrors: 0,
       hintsUsed: 0,
@@ -868,6 +870,8 @@
     g.stageIndex = 0;
     g.integrity = 100;
     g.elapsedSec = 0;
+    g.streak = 0;
+    g.stageErrors = 0;
     g.commandHistory = [];
     g.historyCursor = -1;
     g.totalErrors = 0;
@@ -907,6 +911,7 @@
     g.stageFilesRead = new Set();
     g.lastCommandBase = "";
     g.lastCommandUsedWildcard = false;
+    g.stageErrors = 0;
 
     $("stage-badge").textContent =
       "LAYER " + String(index + 1).padStart(2, "0") + " / " + String(g.stages.length).padStart(2, "0");
@@ -919,11 +924,143 @@
     $("intel-text").textContent = "";
 
     renderNeonLamps();
+    renderRoomViewport();
+    renderVfsRadar();
+    updateStreakUI();
     updateIntegrityUI();
     updatePromptUI();
     renderChecklist();
     playTypewriterNarrative(stage.narasi);
     AudioEngine.playRadioChirp();
+  }
+
+  function updateStreakUI() {
+    const el = $("hud-streak-badge");
+    if (!el) return;
+    const s = appState.game.streak || 0;
+    el.textContent = "STREAK x" + s;
+    el.classList.toggle("hot", s >= 2);
+  }
+
+  function renderRoomViewport() {
+    const g = appState.game;
+    const grid = $("blast-bolts-grid");
+    const status = $("blast-door-status");
+    const beacon = $("room-beacon");
+    if (!grid || !status || !beacon) return;
+
+    const total = Math.max(10, g.stages.length || 10);
+    grid.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const bolt = document.createElement("div");
+      bolt.className = "door-bolt" + (i < g.stageIndex ? " unlocked" : "");
+      bolt.title = "Kunci Hidrolik #" + (i + 1);
+      grid.appendChild(bolt);
+    }
+
+    if (g.stageIndex >= g.stages.length - 1) {
+      status.textContent = "FINAL LOCK (" + g.stageIndex + "/" + total + ")";
+      status.classList.add("ready");
+    } else {
+      status.textContent = "LOCKED (" + g.stageIndex + "/" + total + ")";
+      status.classList.remove("ready");
+    }
+
+    beacon.classList.remove("alert-warn", "alert-crit");
+    if (g.integrity < 30) beacon.classList.add("alert-crit");
+    else if (g.integrity < 85) beacon.classList.add("alert-warn");
+  }
+
+  function renderVfsRadar() {
+    const g = appState.game;
+    const grid = $("vfs-radar-grid");
+    const cwdLabel = $("radar-cwd-label");
+    const btnC = $("radar-drive-c");
+    const btnD = $("radar-drive-d");
+    if (!grid || !cwdLabel) return;
+
+    cwdLabel.textContent = g.cwd;
+    const activeDrive = g.cwd.slice(0, 2).toUpperCase();
+    if (btnC) btnC.classList.toggle("active", activeDrive === "C:");
+    if (btnD) btnD.classList.toggle("active", activeDrive === "D:");
+
+    const dirNode = StagesAPI.getNode(g.fs, g.cwd);
+    grid.innerHTML = "";
+    if (!dirNode || dirNode.type !== "dir" || !dirNode.children) {
+      grid.innerHTML = '<span class="muted-text" style="font-size:0.78em">Direktori kosong.</span>';
+      return;
+    }
+
+    const entries = Object.keys(dirNode.children)
+      .filter((name) => {
+        const ch = dirNode.children[name];
+        return !(ch && ch.hidden);
+      })
+      .sort((a, b) => {
+        const da = dirNode.children[a].type === "dir" ? 0 : 1;
+        const db = dirNode.children[b].type === "dir" ? 0 : 1;
+        if (da !== db) return da - db;
+        return a.localeCompare(b);
+      });
+
+    if (entries.length === 0) {
+      grid.innerHTML = '<span class="muted-text" style="font-size:0.78em">(Folder kosong — tidak ada berkas terlihat)</span>';
+      return;
+    }
+
+    entries.forEach((name) => {
+      const node = dirNode.children[name];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "vfs-node-card";
+
+      let tag = "[FILE]";
+      if (node.type === "dir") {
+        tag = "[DIR]";
+        card.classList.add("is-dir");
+        card.title = "Klik: sisipkan nama | Klik 2x: buka folder " + name;
+      } else if (/\.(key|dat)$/i.test(name)) {
+        tag = "[KEY]";
+        card.classList.add("is-key");
+        card.title = "Klik: sisipkan nama | Klik 2x: baca isi " + name;
+      } else if (/\.(log|tmp)$/i.test(name)) {
+        tag = "[!]";
+        card.classList.add("is-threat");
+        card.title = "Berkas target/anomali — klik untuk sisipkan nama";
+      } else {
+        card.title = "Klik: sisipkan nama | Klik 2x: baca isi " + name;
+      }
+
+      card.innerHTML =
+        '<span class="vfs-node-tag">' + tag + "</span><span>" + escapeHtml(name) + "</span>";
+
+      card.addEventListener("click", () => {
+        if (!g.active || g.paused || g.transitioning) return;
+        AudioEngine.playKeyClick();
+        const inp = $("terminal-input");
+        const cur = inp.value;
+        if (!cur) {
+          inp.value = name;
+        } else if (/\s$/.test(cur)) {
+          inp.value = cur + name;
+        } else {
+          inp.value = cur + " " + name;
+        }
+        inp.focus();
+      });
+
+      card.addEventListener("dblclick", () => {
+        if (!g.active || g.paused || g.transitioning) return;
+        $("terminal-input").value = "";
+        if (node.type === "dir") {
+          executeTerminalInput("cd " + name);
+        } else {
+          executeTerminalInput("type " + name);
+        }
+      });
+
+      grid.appendChild(card);
+    });
   }
 
   function renderNeonLamps() {
@@ -1018,6 +1155,7 @@
       alertEl.classList.add("alert-critical");
       bar.classList.add("critical");
     }
+    renderRoomViewport();
   }
 
   function buildStageContext() {
@@ -1098,6 +1236,70 @@
     });
 
     $("btn-pause").addEventListener("click", () => pauseGame(true));
+
+    // Room viewport click inspect
+    const roomVp = $("room-viewport");
+    if (roomVp) {
+      roomVp.addEventListener("click", () => {
+        if (!appState.game.active || appState.game.paused) return;
+        AudioEngine.playKeyClick();
+        const g = appState.game;
+        const total = Math.max(10, g.stages.length || 10);
+        pushTermLine(
+          "[SENSOR RUANG] Pintu Baja Gate-09: " +
+            g.stageIndex +
+            "/" +
+            total +
+            " baut hidrolik terbuka. Integritas sistem " +
+            g.integrity +
+            "%.",
+          "sys-info"
+        );
+      });
+    }
+
+    // Visual Radar drive & up controls
+    const driveC = $("radar-drive-c");
+    const driveD = $("radar-drive-d");
+    const upBtn = $("radar-up-btn");
+    if (driveC) {
+      driveC.addEventListener("click", () => {
+        if (!appState.game.active || appState.game.paused || appState.game.transitioning) return;
+        AudioEngine.playKeyClick();
+        executeTerminalInput("C:");
+      });
+    }
+    if (driveD) {
+      driveD.addEventListener("click", () => {
+        if (!appState.game.active || appState.game.paused || appState.game.transitioning) return;
+        AudioEngine.playKeyClick();
+        executeTerminalInput("D:");
+      });
+    }
+    if (upBtn) {
+      upBtn.addEventListener("click", () => {
+        if (!appState.game.active || appState.game.paused || appState.game.transitioning) return;
+        AudioEngine.playKeyClick();
+        executeTerminalInput("cd..");
+      });
+    }
+
+    // Quick Command Keycaps
+    document.querySelectorAll("#quick-cmd-dock .cmd-keycap").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!appState.game.active || appState.game.paused || appState.game.transitioning) return;
+        AudioEngine.playKeyClick();
+        const cmd = btn.dataset.cmd || "";
+        if (btn.dataset.auto === "1") {
+          $("terminal-input").value = "";
+          executeTerminalInput(cmd);
+        } else {
+          const inp = $("terminal-input");
+          inp.value = cmd;
+          inp.focus();
+        }
+      });
+    });
 
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowUp") {
@@ -1227,6 +1429,7 @@
         stage.onAfterCommand(ctx);
       }
 
+      renderVfsRadar();
       renderChecklist();
 
       if (stage && stage.validate(ctx)) {
@@ -1245,6 +1448,9 @@
 
     g.integrity = Math.max(0, g.integrity - 4);
     g.totalErrors++;
+    g.stageErrors++;
+    g.streak = 0;
+    updateStreakUI();
 
     const cat = normalizeCategory(stage ? stage.kategori : "Navigasi");
     g.categoryErrors[cat] = (g.categoryErrors[cat] || 0) + 1;
@@ -1280,25 +1486,279 @@
     g.transitioning = true;
     AudioEngine.playBeepSuccess();
 
+    if (g.stageErrors === 0) {
+      g.streak++;
+      updateStreakUI();
+    }
+
     const isLast = g.stageIndex >= g.stages.length - 1;
+    const proceedNext = () => {
+      if (!g.active) return;
+      g.transitioning = false;
+      loadStage(g.stageIndex + 1);
+      focusTerminalInput();
+    };
+
     if (!isLast) {
       pushTermLine(
-        "[ACCESS GRANTED] Layer " + String(g.stageIndex + 1).padStart(2, "0") + " ditembus! Menghubungkan ke layer berikutnya...",
+        "[ACCESS GRANTED] Layer " + String(g.stageIndex + 1).padStart(2, "0") + " ditembus!" + (g.stageErrors === 0 ? " (CLEAN BREACH!)" : ""),
+        "sys-success"
+      );
+
+      // Trigger hardware mini-games at story checkpoints (after Layer 3 and Layer 6)
+      if (g.stageIndex === 2) {
+        setTimeout(() => {
+          if (!g.active) return;
+          openHardwareMiniGame("power_relay", proceedNext);
+        }, 700);
+        return;
+      }
+      if (g.stageIndex === 5) {
+        setTimeout(() => {
+          if (!g.active) return;
+          openHardwareMiniGame("signal_jammer", proceedNext);
+        }, 700);
+        return;
+      }
+
+      setTimeout(proceedNext, 900);
+    } else {
+      pushTermLine(
+        "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Selesaikan pelepasan breaker hidrolik pintu baja...",
         "sys-success"
       );
       setTimeout(() => {
         if (!g.active) return;
-        g.transitioning = false;
-        loadStage(g.stageIndex + 1);
-        focusTerminalInput();
-      }, 950);
-    } else {
-      pushTermLine(
-        "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Mengaktifkan hidrolik pintu baja...",
-        "sys-success"
-      );
-      completeMission();
+        openHardwareMiniGame("blast_breakers", completeMission);
+      }, 650);
     }
+  }
+
+  /* -------------------- HARDWARE MINI-GAMES ENGINE -------------------- */
+  let activeMiniGameRaf = null;
+
+  function closeHardwareMiniGame() {
+    if (activeMiniGameRaf) {
+      cancelAnimationFrame(activeMiniGameRaf);
+      activeMiniGameRaf = null;
+    }
+    $("modal-minigame").classList.add("hidden");
+    $("minigame-stage").innerHTML = "";
+  }
+
+  function openHardwareMiniGame(type, onComplete) {
+    closeHardwareMiniGame();
+    const modal = $("modal-minigame");
+    const stageEl = $("minigame-stage");
+    const titleEl = $("minigame-title");
+    const badgeEl = $("minigame-badge");
+    const descEl = $("minigame-desc");
+    const statusEl = $("minigame-status");
+    const bypassBtn = $("btn-minigame-bypass");
+
+    statusEl.textContent = "";
+    bypassBtn.classList.remove("hidden");
+    bypassBtn.onclick = () => {
+      closeHardwareMiniGame();
+      appState.game.integrity = Math.max(0, appState.game.integrity - 2);
+      updateIntegrityUI();
+      pushTermLine("[BYPASS] Kunci fisik dilewati secara darurat.", "sys-warn");
+      onComplete();
+    };
+
+    if (type === "power_relay") {
+      titleEl.textContent = "// HARDWARE LOCK: POWER RELAY MATRIX";
+      badgeEl.textContent = "CIRCUIT_3X3";
+      descEl.textContent =
+        "Daya sektor SERVER padam! Klik node sirkuit untuk menyalakan seluruh 9 relay menjadi HIJAU (setiap klik membalik node & tetangganya).";
+
+      // Start all ON then apply 2 deterministic toggles -> guaranteed solvable in 2 clicks!
+      const grid = Array(9).fill(true);
+      const toggleAt = (idx) => {
+        const r = Math.floor(idx / 3);
+        const c = idx % 3;
+        [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([nr, nc]) => {
+          if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) {
+            const k = nr * 3 + nc;
+            grid[k] = !grid[k];
+          }
+        });
+      };
+      toggleAt(4);
+      toggleAt(2);
+
+      const gridWrap = document.createElement("div");
+      gridWrap.className = "relay-grid";
+
+      const renderGrid = () => {
+        gridWrap.innerHTML = "";
+        let onCount = 0;
+        grid.forEach((isOn, idx) => {
+          if (isOn) onCount++;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "relay-node" + (isOn ? " on" : "");
+          btn.textContent = isOn ? "ON" : "OFF";
+          btn.addEventListener("click", () => {
+            AudioEngine.playKeyClick();
+            toggleAt(idx);
+            renderGrid();
+            if (grid.every(Boolean)) {
+              AudioEngine.playBeepSuccess();
+              appState.game.integrity = Math.min(100, appState.game.integrity + 3);
+              updateIntegrityUI();
+              pushTermLine("[RELAY RESTORED] Daya pulih (+3% stabilitas sistem).", "sys-success");
+              setTimeout(() => {
+                closeHardwareMiniGame();
+                onComplete();
+              }, 350);
+            }
+          });
+          gridWrap.appendChild(btn);
+        });
+        statusEl.textContent = "Relay Aktif: " + onCount + " / 9";
+      };
+
+      stageEl.appendChild(gridWrap);
+      renderGrid();
+    } else if (type === "signal_jammer") {
+      titleEl.textContent = "// HARDWARE LOCK: FIREWALL SIGNAL JAMMER";
+      badgeEl.textContent = "TIMING_LOCK";
+      descEl.textContent =
+        "Daemon keamanan memindai jalur! Klik [LOCK SIGNAL] tepat saat jarum kuning berada di dalam zona HIJAU sebanyak 3 kali.";
+
+      const zoneStart = 38;
+      const zoneEnd = 62;
+      let cursor = 10;
+      let dir = 1;
+      let locks = 0;
+
+      const pipsRow = document.createElement("div");
+      pipsRow.className = "signal-locks-row";
+      const renderPips = () => {
+        pipsRow.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const pip = document.createElement("div");
+          pip.className = "signal-lock-pip" + (i < locks ? " locked" : "");
+          pip.textContent = i < locks ? "LOCKED" : "CH-" + (i + 1);
+          pipsRow.appendChild(pip);
+        }
+      };
+
+      const track = document.createElement("div");
+      track.className = "signal-track";
+      const zone = document.createElement("div");
+      zone.className = "signal-target-zone";
+      zone.style.left = zoneStart + "%";
+      zone.style.width = zoneEnd - zoneStart + "%";
+      const cursorEl = document.createElement("div");
+      cursorEl.className = "signal-cursor";
+      cursorEl.style.left = cursor + "%";
+      track.appendChild(zone);
+      track.appendChild(cursorEl);
+
+      const lockBtn = document.createElement("button");
+      lockBtn.type = "button";
+      lockBtn.className = "btn btn-primary";
+      lockBtn.textContent = "[LOCK SIGNAL]";
+
+      lockBtn.addEventListener("click", () => {
+        if (cursor >= zoneStart && cursor <= zoneEnd) {
+          locks++;
+          AudioEngine.playBeepSuccess();
+          renderPips();
+          statusEl.textContent = "Sinyal terkunci (" + locks + "/3)!";
+          if (locks >= 3) {
+            appState.game.integrity = Math.min(100, appState.game.integrity + 3);
+            updateIntegrityUI();
+            pushTermLine("[JAMMER ACTIVE] Pemindai firewall dilumpuhkan (+3% stabilitas).", "sys-success");
+            setTimeout(() => {
+              closeHardwareMiniGame();
+              onComplete();
+            }, 350);
+          }
+        } else {
+          AudioEngine.playErrorBuzzer();
+          statusEl.textContent = "Meleset! Bidik saat jarum di zona hijau.";
+        }
+      });
+
+      const tick = () => {
+        cursor += dir * 1.15;
+        if (cursor >= 97) {
+          cursor = 97;
+          dir = -1;
+        } else if (cursor <= 3) {
+          cursor = 3;
+          dir = 1;
+        }
+        cursorEl.style.left = cursor + "%";
+        activeMiniGameRaf = requestAnimationFrame(tick);
+      };
+
+      stageEl.appendChild(pipsRow);
+      stageEl.appendChild(track);
+      stageEl.appendChild(lockBtn);
+      renderPips();
+      statusEl.textContent = "Tunggu jarum masuk zona hijau...";
+      activeMiniGameRaf = requestAnimationFrame(tick);
+    } else if (type === "blast_breakers") {
+      titleEl.textContent = "// FINAL OVERRIDE: BLAST DOOR HYDRAULICS";
+      badgeEl.textContent = "GATE_09_RELEASE";
+      descEl.textContent =
+        "Terminal sudah bersih! Aktifkan ketiga tuas pengaman (ALPHA, BETA, GAMMA) lalu tekan tombol pelepas pintu baja!";
+      bypassBtn.classList.add("hidden");
+
+      const armed = [false, false, false];
+      const names = ["BREAKER ALPHA", "BREAKER BETA", "BREAKER GAMMA"];
+      const row = document.createElement("div");
+      row.className = "breakers-row";
+
+      const releaseBtn = document.createElement("button");
+      releaseBtn.type = "button";
+      releaseBtn.className = "btn btn-primary btn-release-door";
+      releaseBtn.textContent = "[ENGAGE HYDRAULIC RELEASE]";
+      releaseBtn.disabled = true;
+
+      const renderBreakers = () => {
+        row.innerHTML = "";
+        armed.forEach((isArmed, idx) => {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "breaker-switch" + (isArmed ? " armed" : "");
+          sw.innerHTML =
+            "<span>" +
+            names[idx] +
+            "</span><strong>" +
+            (isArmed ? "[ARMED]" : "[SAFE]") +
+            "</strong>";
+          sw.addEventListener("click", () => {
+            if (armed[idx]) return;
+            armed[idx] = true;
+            AudioEngine.playBeepSuccess();
+            renderBreakers();
+          });
+          row.appendChild(sw);
+        });
+        const count = armed.filter(Boolean).length;
+        statusEl.textContent = "Breaker Aktif: " + count + " / 3";
+        const allArmed = count === 3;
+        releaseBtn.disabled = !allArmed;
+        releaseBtn.classList.toggle("pulse-glow", allArmed);
+      };
+
+      releaseBtn.addEventListener("click", () => {
+        closeHardwareMiniGame();
+        onComplete();
+      });
+
+      stageEl.appendChild(row);
+      stageEl.appendChild(releaseBtn);
+      renderBreakers();
+    }
+
+    modal.classList.remove("hidden");
+    AudioEngine.playRadioChirp();
   }
 
   function completeMission() {

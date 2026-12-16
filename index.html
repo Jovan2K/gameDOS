@@ -349,6 +349,7 @@
           <div class="agent-pill">
             <span class="pulse-dot"></span>
             <span id="hud-agent-info">AGENT // SECTOR</span>
+            <span id="hud-streak-badge" class="badge-chip streak-badge">STREAK x0</span>
           </div>
           <div id="neon-lamps-bar" class="neon-lamps-bar" aria-label="Indikator Progres Misi">
             <!-- Dynamically generated LED stage lamps -->
@@ -366,6 +367,30 @@
             <div class="sub-panel-header">
               <span id="stage-badge">LAYER 01 / 10</span>
               <span id="stage-category-chip" class="badge-chip">NAVIGASI</span>
+            </div>
+
+            <!-- Visual 1998 Server Room & Blast Door Locks -->
+            <div id="room-viewport" class="room-viewport" title="Klik pintu atau rak server untuk inspeksi status fisik">
+              <div class="room-beacon" id="room-beacon"></div>
+              <div class="room-rack room-rack-left">
+                <span class="rack-led"></span>
+                <span class="rack-led"></span>
+                <span class="rack-led"></span>
+                <div class="rack-fan"></div>
+              </div>
+              <div class="room-blast-door" id="room-blast-door">
+                <div class="blast-door-header">EXIT // GATE-09</div>
+                <div class="blast-bolts-grid" id="blast-bolts-grid">
+                  <!-- 10 physical lock bolts rendered dynamically -->
+                </div>
+                <div class="blast-door-status" id="blast-door-status">LOCKED</div>
+              </div>
+              <div class="room-rack room-rack-right">
+                <span class="rack-led"></span>
+                <span class="rack-led"></span>
+                <span class="rack-led"></span>
+                <div class="rack-fan"></div>
+              </div>
             </div>
 
             <div class="stage-title-box">
@@ -390,8 +415,10 @@
             <!-- Radio Transmission (Typewriter) -->
             <div class="radio-box">
               <div class="radio-header">
-                <span class="radio-wave">((•))</span>
-                <span>COMMAND RADIO // ENCRYPTED</span>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span class="commander-avatar" aria-hidden="true">OP</span>
+                  <span>COMMAND RADIO // ENCRYPTED</span>
+                </div>
                 <button id="btn-skip-typewriter" class="btn-link" type="button" title="Tampilkan langsung">[SKIP]</button>
               </div>
               <p id="radio-narrative" class="radio-text"></p>
@@ -420,15 +447,47 @@
             </div>
           </aside>
 
-          <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL -->
+          <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL + VISUAL FILE RADAR -->
           <main class="dos-terminal-panel sub-panel" aria-label="Interactive DOS Terminal">
             <div class="sub-panel-header">
               <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
-              <span class="muted-text">PANAH ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+              <span class="muted-text">KLIK IKON FILE / KETIK PERINTAH</span>
+            </div>
+
+            <!-- Visual Drive & File Radar -->
+            <div class="vfs-radar" id="vfs-radar" aria-label="Visual File Radar">
+              <div class="vfs-radar-bar">
+                <div class="vfs-drive-tabs">
+                  <button type="button" class="btn-chip" id="radar-drive-c" data-drive="C:">DRIVE C:\</button>
+                  <button type="button" class="btn-chip" id="radar-drive-d" data-drive="D:">DRIVE D:\</button>
+                  <button type="button" class="btn-chip" id="radar-up-btn" title="Naik satu folder (cd..)">.. UP</button>
+                </div>
+                <span id="radar-cwd-label" class="radar-cwd-label">C:\</span>
+              </div>
+              <div id="vfs-radar-grid" class="vfs-radar-grid">
+                <!-- Interactive file/folder cards rendered dynamically -->
+              </div>
             </div>
 
             <div id="terminal-output" class="terminal-output" tabindex="0">
               <!-- Terminal output lines rendered here -->
+            </div>
+
+            <!-- Quick Command Keycaps -->
+            <div id="quick-cmd-dock" class="quick-cmd-dock" aria-label="Quick Command Deck">
+              <button type="button" class="cmd-keycap" data-cmd="dir" data-auto="1">DIR</button>
+              <button type="button" class="cmd-keycap" data-cmd="cd ">CD</button>
+              <button type="button" class="cmd-keycap" data-cmd="cd.." data-auto="1">CD..</button>
+              <button type="button" class="cmd-keycap" data-cmd="type ">TYPE</button>
+              <button type="button" class="cmd-keycap" data-cmd="md ">MD</button>
+              <button type="button" class="cmd-keycap" data-cmd="copy ">COPY</button>
+              <button type="button" class="cmd-keycap" data-cmd="ren ">REN</button>
+              <button type="button" class="cmd-keycap" data-cmd="del ">DEL</button>
+              <button type="button" class="cmd-keycap" data-cmd="move ">MOVE</button>
+              <button type="button" class="cmd-keycap" data-cmd="rd ">RD</button>
+              <button type="button" class="cmd-keycap" data-cmd="attrib -h ">ATTRIB</button>
+              <button type="button" class="cmd-keycap" data-cmd="tree" data-auto="1">TREE</button>
+              <button type="button" class="cmd-keycap" data-cmd="cls" data-auto="1">CLS</button>
             </div>
 
             <form id="terminal-form" class="terminal-input-row" autocomplete="off">
@@ -440,8 +499,9 @@
                 spellcheck="false"
                 autocapitalize="off"
                 autocomplete="off"
-                placeholder="Ketik perintah DOS..."
+                placeholder="Ketik perintah atau klik keycap + file..."
               />
+              <button type="submit" class="btn btn-xs btn-primary">[EXEC]</button>
             </form>
           </main>
         </div>
@@ -521,6 +581,24 @@
   </div>
 
   <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+  <!-- HARDWARE MINI-GAME MODAL -->
+  <div id="modal-minigame" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="minigame-title">
+    <div class="modal-box modal-lg panel-frame minigame-box">
+      <div class="sub-panel-header">
+        <span id="minigame-title">// HARDWARE OVERRIDE CHALLENGE</span>
+        <span id="minigame-badge" class="badge-chip">PHYSICAL_LOCK</span>
+      </div>
+      <p id="minigame-desc" class="muted-text"></p>
+      <div id="minigame-stage" class="minigame-stage">
+        <!-- Interactive mini-game rendered here -->
+      </div>
+      <div class="minigame-footer">
+        <span id="minigame-status" class="accent-text"></span>
+        <button id="btn-minigame-bypass" class="btn btn-xs btn-ghost" type="button">[EMERGENCY BYPASS]</button>
+      </div>
+    </div>
+  </div>
 
   <!-- PAUSE MODAL -->
   <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
