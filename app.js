@@ -1418,13 +1418,10 @@
     $("intel-text").textContent = "";
 
     renderNeonLamps();
-<<<<<<< HEAD
     renderRoomViewport();
     renderVfsRadar();
     updateStreakUI();
-=======
     renderStageIllustration(stage, index);
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
     updateIntegrityUI();
     updatePromptUI();
     renderVfsVisualStrip();
@@ -1434,7 +1431,6 @@
     AudioEngine.playRadioChirp();
   }
 
-<<<<<<< HEAD
   function updateStreakUI() {
     const el = $("hud-streak-badge");
     if (!el) return;
@@ -1562,7 +1558,8 @@
 
       grid.appendChild(card);
     });
-=======
+  }
+
   function renderStageIllustration(stage, index) {
     const card = $("stage-scene-card");
     const imgEl = $("stage-scene-img");
@@ -1670,7 +1667,6 @@
     }
 
     strip.innerHTML = html;
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
   }
 
   function renderNeonLamps() {
@@ -1777,16 +1773,13 @@
       alertEl.classList.add("alert-critical");
       bar.classList.add("critical");
     }
-<<<<<<< HEAD
     renderRoomViewport();
-=======
 
     const sceneCard = $("stage-scene-card");
     if (sceneCard) {
       sceneCard.classList.toggle("alert-state", val < 30);
     }
     syncGameplayBgmMood();
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
   }
 
   function buildStageContext() {
@@ -2085,11 +2078,8 @@
         stage.onAfterCommand(ctx);
       }
 
-<<<<<<< HEAD
       renderVfsRadar();
-=======
       renderVfsVisualStrip();
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
       renderChecklist();
 
       if (stage && stage.validate(ctx)) {
@@ -2164,17 +2154,14 @@
     g.transitioning = true;
     AudioEngine.playBeepSuccess();
 
-<<<<<<< HEAD
     if (g.stageErrors === 0) {
       g.streak++;
       updateStreakUI();
     }
-=======
     const sceneCard = $("stage-scene-card");
     const camStatus = $("stage-cam-status");
     if (sceneCard) sceneCard.classList.add("cleared-state");
     if (camStatus) camStatus.textContent = "CLEARED";
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
 
     const isLast = g.stageIndex >= g.stages.length - 1;
     const proceedNext = () => {
@@ -2188,10 +2175,20 @@
       const curNum = String(g.stageIndex + 1).padStart(2, "0");
       const nextNum = String(g.stageIndex + 2).padStart(2, "0");
       pushTermLine(
-<<<<<<< HEAD
-        "[ACCESS GRANTED] Layer " + String(g.stageIndex + 1).padStart(2, "0") + " ditembus!" + (g.stageErrors === 0 ? " (CLEAN BREACH!)" : ""),
+        "[ACCESS GRANTED] Layer " + curNum + " ditembus!" + (g.stageErrors === 0 ? " (CLEAN BREACH!)" : ""),
         "sys-success"
       );
+
+      const breachBanner = $("layer-breach-banner");
+      const breachSub = $("breach-subtext");
+      if (breachBanner) {
+        if (breachSub) {
+          breachSub.textContent = "LAYER " + curNum + " TERBUKA — MEMUAT PROTOKOL LAYER " + nextNum + "...";
+        }
+        breachBanner.classList.remove("hidden", "animating");
+        void breachBanner.offsetWidth;
+        breachBanner.classList.add("animating");
+      }
 
       // Trigger hardware mini-games at story checkpoints (after Layer 3 and Layer 6)
       if (g.stageIndex === 2) {
@@ -2209,44 +2206,17 @@
         return;
       }
 
-      setTimeout(proceedNext, 900);
+      setTimeout(proceedNext, 960);
     } else {
       pushTermLine(
         "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Selesaikan pelepasan breaker hidrolik pintu baja...",
-=======
-        "[ACCESS GRANTED] Layer " + curNum + " ditembus! Menghubungkan ke layer berikutnya...",
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
         "sys-success"
       );
-
-      const breachBanner = $("layer-breach-banner");
-      const breachSub = $("breach-subtext");
-      if (breachBanner) {
-        if (breachSub) {
-          breachSub.textContent = "LAYER " + curNum + " TERBUKA — MEMUAT PROTOKOL LAYER " + nextNum + "...";
-        }
-        breachBanner.classList.remove("hidden", "animating");
-        void breachBanner.offsetWidth;
-        breachBanner.classList.add("animating");
-      }
 
       setTimeout(() => {
         if (!g.active) return;
-<<<<<<< HEAD
         openHardwareMiniGame("blast_breakers", completeMission);
       }, 650);
-=======
-        g.transitioning = false;
-        loadStage(g.stageIndex + 1);
-        focusTerminalInput();
-      }, 960);
-    } else {
-      pushTermLine(
-        "[OVERRIDE COMPLETE] Seluruh lapisan kunci terbuka! Mengaktifkan hidrolik pintu baja...",
-        "sys-success"
-      );
-      completeMission();
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
     }
   }
 

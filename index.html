@@ -589,14 +589,10 @@
             <!-- Radio Transmission (Codec Portrait + Typewriter) -->
             <div id="radio-box" class="radio-box">
               <div class="radio-header">
-<<<<<<< HEAD
                 <div style="display:flex;align-items:center;gap:6px">
                   <span class="commander-avatar" aria-hidden="true">OP</span>
-                  <span>COMMAND RADIO // ENCRYPTED</span>
+                  <span class="radio-wave">((•)) COMMAND RADIO // ENCRYPTED</span>
                 </div>
-=======
-                <span class="radio-wave">((•)) COMMAND RADIO // ENCRYPTED</span>
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
                 <button id="btn-skip-typewriter" class="btn-link" type="button" title="Tampilkan langsung">[SKIP]</button>
               </div>
               <div class="codec-body">
@@ -626,10 +622,24 @@
 
           <!-- RIGHT PANEL: INTERACTIVE DOS TERMINAL + VISUAL FILE RADAR -->
           <main class="dos-terminal-panel sub-panel" aria-label="Interactive DOS Terminal">
-<<<<<<< HEAD
-            <div class="sub-panel-header">
-              <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
-              <span class="muted-text">KLIK IKON FILE / KETIK PERINTAH</span>
+            <div class="sub-panel-header" style="margin-bottom:8px">
+              <div class="term-header-left">
+                <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
+                <span id="hdd-led-pill" class="hdd-led-pill" title="Virtual Disk I/O Activity">
+                  <i id="hdd-led" class="hdd-led"></i> HDD
+                </span>
+              </div>
+              <div class="term-header-right">
+                <span id="combo-streak-badge" class="combo-streak-badge hidden">STREAK x2</span>
+                <span class="muted-text term-hint-keys">KLIK IKON FILE / ATAS-BAWAH: RIWAYAT | TAB: LENGKAPI</span>
+              </div>
+            </div>
+
+            <!-- Layer Breach / Stage Cleared Holographic Overlay Banner -->
+            <div id="layer-breach-banner" class="layer-breach-banner hidden" aria-live="polite">
+              <div class="breach-badge">ACCESS GRANTED // LAYER BREACHED</div>
+              <div id="breach-subtext" class="breach-subtext">Menghubungkan ke layer pertahanan berikutnya...</div>
+              <div class="breach-bar"><div class="breach-bar-fill"></div></div>
             </div>
 
             <!-- Visual Drive & File Radar -->
@@ -645,31 +655,11 @@
               <div id="vfs-radar-grid" class="vfs-radar-grid">
                 <!-- Interactive file/folder cards rendered dynamically -->
               </div>
-=======
-            <div class="sub-panel-header" style="margin-bottom:8px">
-              <div class="term-header-left">
-                <span>C:\MSDOS_6.22 // INTERACTIVE SHELL</span>
-                <span id="hdd-led-pill" class="hdd-led-pill" title="Virtual Disk I/O Activity">
-                  <i id="hdd-led" class="hdd-led"></i> HDD
-                </span>
-              </div>
-              <div class="term-header-right">
-                <span id="combo-streak-badge" class="combo-streak-badge hidden">STREAK x2</span>
-                <span class="muted-text term-hint-keys">ATAS/BAWAH: RIWAYAT | TAB: LENGKAPI</span>
-              </div>
-            </div>
-
-            <!-- Layer Breach / Stage Cleared Holographic Overlay Banner -->
-            <div id="layer-breach-banner" class="layer-breach-banner hidden" aria-live="polite">
-              <div class="breach-badge">ACCESS GRANTED // LAYER BREACHED</div>
-              <div id="breach-subtext" class="breach-subtext">Menghubungkan ke layer pertahanan berikutnya...</div>
-              <div class="breach-bar"><div class="breach-bar-fill"></div></div>
             </div>
 
             <!-- Live Visual Directory Explorer Strip -->
             <div id="vfs-visual-strip" class="vfs-visual-strip" aria-label="Visual Direktori Aktif">
               <!-- Dynamically rendered folder & file icons for active CWD -->
->>>>>>> fe7e51223437e87cdca9cdc8dd5cce0261438009
             </div>
 
             <div id="terminal-output" class="terminal-output" tabindex="0">
